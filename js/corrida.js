@@ -47,7 +47,7 @@ class Corrida {
     Object.assign(this, {
       bicho, sorteio, nivel, especial: false, pista: 0, x: 0, y: 0, vy: 0, abaixado: 0, tAbaixado: 0, tPulo: 0,
       estica: 0, vEstica: 0, passo: 0, tempo: 0, dist: 0, vidas: REGRAS.vidas, petiscos: 0,
-      protegido: 0, ritmo: 1, fim: false, energia: 0, tPoder: 0, usouDuplo: false, tRaio: 0, apagado: false, itens: [], proxima: 20, eventos: []
+      protegido: 0, ritmo: 1, fim: false, energia: 0, tPoder: 0, usouDuplo: false, tRaio: 0, apagado: false, poderes: 0, batidaEm: 0, itens: [], proxima: 20, eventos: []
     });
     while (this.proxima < REGRAS.visao) this.novaLinha();
   }
@@ -118,7 +118,7 @@ class Corrida {
     if (this.fim) return;
     if (nome === 'poder') {
       if (!this.podeUsar) return;
-      this.energia = 0; this.tPoder = this.bicho.poder.dura;
+      this.poderes++; this.energia = 0; this.tPoder = this.bicho.poder.dura;
       PODERES[this.bicho.poder.id](this); this.avisar('poder');
       return;
     }
@@ -223,7 +223,7 @@ class Corrida {
     if (o.tipo === 'buraco') this.vy = 4.6; // sai do buraco num pulo de susto
     else o.voa = { t: 0, lado: o.pista >= this.x ? 1 : -1 };
     if (this.blindado) { this.avisar('quebra'); return; }
-    this.vidas--; this.vEstica = -4; this.ritmo = .5; this.protegido = REGRAS.protecao;
+    this.batidaEm = this.dist; this.vidas--; this.vEstica = -4; this.ritmo = .5; this.protegido = REGRAS.protecao;
     this.avisar('batida');
     if (this.vidas <= 0) { this.fim = true; this.tPoder = 0; this.pista = Math.round(this.x); this.avisar('fim'); }
   }

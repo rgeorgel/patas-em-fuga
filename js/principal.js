@@ -24,7 +24,7 @@ const roupa = () => ROUPAS.find(r => r.id === salvo.roupa);
 let estado = 'menu', corrida = new Corrida(bicho()), ultimo = 0, sobra = 0, guardados = 0;
 
 // Telas em que o bicho fica parado, fora de uma corrida.
-const NO_MENU = ['menu', 'loja', 'ranking', 'conta', 'instalacao', 'adulto'];
+const NO_MENU = ['menu', 'missoes', 'loja', 'ranking', 'conta', 'instalacao', 'adulto'];
 const cena = () => ({ cenario: cenario(), menu: NO_MENU.includes(estado), painel: $(estado)?.offsetTop, acessorio: acessorio(), roupa: roupa() });
 
 const toque = matchMedia('(pointer: coarse)').matches;
@@ -48,7 +48,7 @@ function retomarCorrida(g) {
   montarCenarios(); escolher(g.bicho);
   const volta = Corrida.retomar(bicho(), { ...cenario().nivel, bonus: g.bonus }, g.corrida); if (!volta) return;
   partida = { id: Promise.resolve(g.partida), numero: g.partida, cenario: g.cenario, bicho: g.bicho };
-  corrida = volta; sobra = 0; guardados = corrida.ganhos; mostrarVidas(); placar();
+  corrida = volta; sobra = 0; guardados = corrida.ganhos; contado = Missoes.foto(corrida); cumpridas = []; mostrarVidas(); placar();
   tela.perto = tela.giro = 0; // câmera já atrás do bicho, sem a virada do menu
   guardarCorrida(); mostrar('pausa'); $('continuar').focus({ preventScroll: true });
 }
@@ -57,13 +57,13 @@ function mostrar(novo) {
   estado = novo; gestos.limpar(); if (novo !== 'menu') Nativo.vigiar();
   for (const id of [...NO_MENU, 'pausa', 'fim']) $(id).hidden = id !== novo;
   $('placar').hidden = novo !== 'jogando' && novo !== 'pausa';
-  $('poder').hidden = novo !== 'jogando';
+  $('poder').hidden = novo !== 'jogando'; if (novo !== 'jogando') $('cumprida').textContent = '';
   $('pausar').hidden = novo !== 'jogando';
   $('ajuda').hidden = novo !== 'jogando' || corrida.dist > 90 || !!salvo.viuAjuda;
   $('titulo').hidden = novo !== 'menu'; $('instalar').hidden = novo !== 'menu' || !Instalar.pode;
   $('saldo').hidden = novo !== 'menu' && novo !== 'loja';
   $('abrir-conta').hidden = novo !== 'menu'; $('abrir-conta').textContent = salvo.conta?.nome || 'Entrar';
-  mostrarSaldo();
+  mostrarSaldo(); if (novo === 'menu') contarNoMenu();
 }
 const mostrarSaldo = () => document.querySelectorAll('.quanto').forEach(e => e.textContent = Conta.saldo(salvo));
 function miniatura(cv, b, a, soCabeca, r) {
@@ -198,6 +198,28 @@ function montarLoja() {
       };
     });
   }
+}
+// Missões do dia. As regras ficam em js/missoes.js. contado: medidas da corrida já somadas; cumpridas: as desta corrida.
+let contado = null, cumpridas = [], tCumprida = 0;
+const contarNoMenu = () => { Missoes.renovar(salvo); $('abrir-missoes').textContent = `Missões ${Missoes.ver(salvo).filter(m => m.cumprida).length}/3`; };
+function contarMissoes() {
+  const agora = Missoes.foto(corrida), novas = Missoes.contar(salvo, contado, agora, partida); contado = agora;
+  if (!novas.length) return;
+  cumpridas.push(...novas); salvar(); Som.tocar('comprar');
+  $('cumprida').textContent = novas.map(m => `Missão cumprida! +${m.premio} petiscos`).join(' ');
+  clearTimeout(tCumprida); tCumprida = setTimeout(() => { $('cumprida').textContent = ''; }, 3500);
+}
+function abrirMissoes() {
+  Missoes.renovar(salvo); corrida = new Corrida(bicho()); mostrar('missoes');
+  $('m-lista').innerHTML = Missoes.ver(salvo).map(m => `<li class="${m.cumprida ? 'cumprida' : ''}"><b>${Missoes.texto(m)}</b><span class="premio">+${m.premio} petiscos</span>` +
+    (m.cumprida ? '<span>Cumprida!</span>' : `<div class="andamento"><i style="width:${m.feito / m.alvo * 100}%"></i></div><span>${m.feito} de ${m.alvo}</span>`) +
+    (!m.cumprida && ((m.bicho && m.bicho !== ficha().id) || (m.cenario && m.cenario !== idCenario())) ? `<button data-bicho="${m.bicho || ''}" data-cenario="${m.cenario || ''}">${m.bicho ? 'Escolher este bicho' : 'Ir para este cenário'}</button>` : '') + '</li>').join('');
+  for (const e of $('m-lista').querySelectorAll('button')) e.onclick = () => {
+    if (e.dataset.bicho) salvo.bicho = e.dataset.bicho;
+    if (e.dataset.cenario) { salvo.cenario = e.dataset.cenario; salvo.terror = false; }
+    salvar(); menu(); tela.pulinho = 1; $('jogar').focus({ preventScroll: true });
+  };
+  $('m-voltar').focus({ preventScroll: true });
 }
 // Ranking: um top 10 por cenário. Sem conexão, mostra os recordes deste aparelho.
 let partida = null, visto = null; // partida: { id (promessa), cenario, bicho }; visto: cenário aberto na tela
@@ -372,7 +394,7 @@ $('c-voltar').onclick = () => { $('c-form').reset(); menu(); }; addEventListener
 function comecar() {
   const p = partida = { id: Ranking.comecar(idCenario()), cenario: idCenario(), bicho: ficha().id };
   p.id.then(n => { p.numero = n; });
-  corrida = new Corrida(bicho(), Math.random, Compras.dobro(salvo) ? { ...cenario().nivel, bonus: cenario().nivel.bonus * 2 } : cenario().nivel); sobra = 0; guardados = 0; tela.particulas = []; Som.ligar(); Som.tocar('comecar');
+  corrida = new Corrida(bicho(), Math.random, Compras.dobro(salvo) ? { ...cenario().nivel, bonus: cenario().nivel.bonus * 2 } : cenario().nivel); sobra = 0; guardados = 0; Missoes.renovar(salvo); contado = Missoes.foto(corrida); cumpridas = []; tela.particulas = []; Som.ligar(); Som.tocar('comecar');
   mostrarVidas(); guardarCorrida();
   mostrar('jogando'); placar(); document.activeElement?.blur();
 }
@@ -402,16 +424,18 @@ function terminar() {
   $('f-metros').textContent = m + ' m';
   $('f-texto').textContent = m > antes ? (antes ? `Novo recorde! O anterior era ${antes} m.` : `Primeiro recorde em ${cenario().nome}!`) : `Seu recorde com ${bicho().nome} em ${cenario().nome} é ${antes} m.`;
   $('f-petiscos').textContent = `+${corrida.ganhos} petiscos${bonus > 1 && corrida.petiscos ? ` (${corrida.petiscos} ${vezes(bonus)})` : ''}, ${Conta.saldo(salvo)} no total`;
+  $('f-missoes').textContent = cumpridas.map(m => `Missão cumprida: ${Missoes.texto(m)}. +${m.premio}`).join(' ');
   mostrar('fim'); $('denovo').focus({ preventScroll: true }); oferecerRanking(partida, m); sincronizar();
 }
 const menu = () => { esquecerCorrida(); mostrar('menu'); montarBichos(); montarCenarios(); escolher(salvo.bicho); };
-const pausar = () => { if (estado === 'jogando' && !corrida.fim) { guardarCorrida(); mostrar('pausa'); $('continuar').focus(); } };
+const pausar = () => { if (estado === 'jogando' && !corrida.fim) { guardarCorrida(); salvar(); mostrar('pausa'); $('continuar').focus(); } };
 const continuar = () => { sobra = 0; Som.ligar(); mostrar('jogando'); document.activeElement?.blur(); };
 const som = () => { $('som').textContent = salvo.mudo ? 'Som desligado' : 'Som ligado'; $('som').setAttribute('aria-pressed', !salvo.mudo); Som.mudo = salvo.mudo; };
 
 $('jogar').onclick = $('denovo').onclick = $('recomecar').onclick = comecar;
 $('pausar').onclick = pausar; $('continuar').onclick = continuar; $('sair').onclick = $('trocar').onclick = $('voltar').onclick = menu;
 const abrirLoja = () => { corrida = new Corrida(bicho()); mostrar('loja'); montarLoja(); $('voltar').focus({ preventScroll: true }); $('loja').scrollTop = 0; };
+$('abrir-missoes').onclick = abrirMissoes; $('m-voltar').onclick = menu;
 $('abrir-loja').onclick = $('f-loja').onclick = abrirLoja;
 $('abrir-ranking').onclick = () => abrirRanking(idCenario()); $('f-ver').onclick = () => abrirRanking(partida.cenario); $('r-voltar').onclick = menu;
 $('instalar').onclick = () => { if (!Instalar.pedir()) { mostrar('instalacao'); $('i-voltar').focus({ preventScroll: true }); } };
@@ -467,7 +491,7 @@ addEventListener('pointerup', e => {
 addEventListener('pointercancel', e => gestos.dedos.delete(e.pointerId));
 addEventListener('click', () => { if (estado !== 'menu') Nativo.vigiar(); });
 addEventListener('blur', pausar); addEventListener('pagehide', pausar);
-document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); else if (estado === 'menu') contarNoMenu(); });
 
 let espera = 0, desdeGuardar = 0;
 function quadro(agora) {
@@ -476,6 +500,7 @@ function quadro(agora) {
   if (estado === 'jogando') {
     // Passo fixo: o jogo se comporta igual em qualquer tela.
     for (sobra += d; sobra >= 1 / 120; sobra -= 1 / 120) corrida.passoDe(1 / 120);
+    contarMissoes(); // antes dos eventos: a última batida já salva tudo
     for (const e of corrida.eventos.splice(0)) {
       Som.tocar(e.tipo); vibrar(e.tipo);
       if (e.tipo === 'chao') tela.soltar('poeira', corrida.x, .05);
@@ -489,7 +514,7 @@ function quadro(agora) {
       if (e.tipo === 'fim') { espera = 1.1; registrarFim(); }
     }
     placar();
-    if ((desdeGuardar += d) >= 1) { desdeGuardar = 0; guardarCorrida(); } // para quando o aparelho fecha sem avisar
+    if ((desdeGuardar += d) >= 1) { desdeGuardar = 0; guardarCorrida(); salvar(); } // para quando o aparelho fecha sem avisar
     if (corrida.fim && (espera -= d) <= 0) terminar();
   }
   if (estado !== 'pausa') tela.desenhar(corrida, d, cena());

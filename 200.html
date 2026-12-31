@@ -21,6 +21,8 @@
 <button id="poder" class="poder" hidden><b id="p-nome"></b><span id="p-dica"></span></button>
 <p id="ajuda" class="ficha" hidden>Setas ou deslize o dedo para correr. Petiscos carregam o poder.</p>
 
+<p id="cumprida" class="ficha" role="status"></p>
+
 <section id="menu" class="painel">
   <div id="bichos" role="group" aria-label="Escolha seu bicho"></div>
   <div class="dados">
@@ -32,7 +34,7 @@
   </div>
   <div class="acoes">
     <button id="jogar" class="forte">Jogar</button>
-    <button id="abrir-loja">Loja</button><button id="abrir-ranking">Ranking</button><button id="som"></button><button id="terror"></button><button id="abrir-conta"></button><button id="instalar" hidden>Instalar app</button>
+    <button id="abrir-missoes"></button><button id="abrir-loja">Loja</button><button id="abrir-ranking">Ranking</button><button id="som"></button><button id="terror"></button><button id="abrir-conta"></button><button id="instalar" hidden>Instalar app</button>
     <p id="recorde"></p>
   </div>
   <p id="castelo" hidden></p>
@@ -40,6 +42,12 @@
   <p id="desafio"></p>
   <p id="rodape"><a href="privacidade.html">Privacidade</a></p>
   <p class="dica">Setas ou deslize o dedo: lados para desviar, cima para pular, baixo para se abaixar. Tecla E usa o poder.</p>
+</section>
+
+<section id="missoes" class="painel" hidden>
+  <header><h2>Missões de hoje</h2><button id="m-voltar">Voltar</button></header>
+  <ul id="m-lista"></ul>
+  <p>À meia-noite chegam três novas.</p>
 </section>
 
 <section id="loja" class="painel" hidden>
@@ -108,7 +116,7 @@
 </section>
 
 <section id="fim" class="painel" hidden>
-  <div role="status"><h2 id="f-metros"></h2><p id="f-texto"></p><p id="f-petiscos"></p></div>
+  <div role="status"><h2 id="f-metros"></h2><p id="f-texto"></p><p id="f-petiscos"></p><p id="f-missoes"></p></div>
   <form id="f-ranking" hidden>
     <label for="apelido">Você entrou no top 10! Escolha um apelido:</label>
     <div><input id="apelido" minlength="2" maxlength="12" required autocomplete="off" spellcheck="false"><button id="f-enviar">Entrar no ranking</button></div>
@@ -119,5 +127,5 @@
 </section>
 
 <script src="js/nativo.js"></script><script src="js/desenho.js"></script><script src="js/bichos.js"></script><script src="js/cenarios.js"></script>
-<script src="js/corrida.js"></script><script src="js/tela.js"></script><script src="js/som.js"></script><script src="js/gestos.js"></script><script src="js/ranking.js"></script><script src="js/conta.js"></script><script src="js/compras.js"></script><script src="js/instalar.js"></script><script src="js/principal.js"></script>
+<script src="js/corrida.js"></script><script src="js/tela.js"></script><script src="js/som.js"></script><script src="js/gestos.js"></script><script src="js/ranking.js"></script><script src="js/conta.js"></script><script src="js/compras.js"></script><script src="js/missoes.js"></script><script src="js/instalar.js"></script><script src="js/principal.js"></script>
 </body></html>

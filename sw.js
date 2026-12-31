@@ -4,7 +4,7 @@ const COPIA = 'patas';
 const ARQUIVOS = [
   '200.html', 'manifest.json', 'css/fontes.css', 'css/estilo.css', 'fontes/lilita-one-400.woff2', 'fontes/nunito-600.woff2', 'fontes/nunito-800.woff2', 'icones/icone-192.png',
   'js/nativo.js', 'js/desenho.js', 'js/bichos.js', 'js/cenarios.js', 'js/corrida.js', 'js/tela.js', 'js/som.js', 'js/gestos.js',
-  'js/ranking.js', 'js/conta.js', 'js/compras.js', 'js/instalar.js', 'js/principal.js'
+  'js/ranking.js', 'js/conta.js', 'js/compras.js', 'js/missoes.js', 'js/instalar.js', 'js/principal.js'
 ];
 self.addEventListener('install', e => {
   self.skipWaiting();
