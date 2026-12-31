@@ -296,6 +296,27 @@ const ACESSORIOS = [
   { id: 'coroa', nome: 'Coroa', preco: 6500, cabeca(c) {
     forma(c, '#ffc928', poligono(-20, -16, -24, -42, -11, -31, 0, -48, 11, -31, 24, -42, 20, -16), true);
     for (const x of [-11, 0, 11]) forma(c, x ? '#3d5af1' : '#e5383b', elipse(x, -22, 3.2));
+  } },
+  // Prêmios do álbum (js/conquistas.js): não têm preço nem vêm em pacote. conquista: a figurinha que libera.
+  { id: 'explorador', nome: 'Chapéu de explorador', conquista: 'volta', cabeca(c) {
+    forma(c, '#a9793f', elipse(0, -16, 36, 9), true);
+    forma(c, '#cf9d5a', c => { c.moveTo(-23, -17); c.bezierCurveTo(-24, -50, -8, -48, 0, -42); c.bezierCurveTo(8, -48, 24, -50, 23, -17); c.closePath(); }, true);
+    forma(c, '#5b3a24', caixa(-23, -25, 46, 7, 2)); membro(c, '#12a594', 5, 17, -24, 25, -36, 24, -52);
+  } },
+  { id: 'louros', nome: 'Coroa de louros', conquista: 'maratona', cabeca(c) {
+    membro(c, '#2f7d3f', 4, -27, -4, 0, -36, 27, -4);
+    for (const s of [-1, 1]) for (const [x, y, r] of [[28, -8, .2], [23, -18, .6], [15, -26, 1], [5, -30, 1.35]]) { forma(c, '#4fbf5f', elipse(s * x, y - 3, 4.6, 10, s * r)); forma(c, '#2f9e4b', elipse(s * (x - 3), y + 3, 3.6, 7, s * (r + .5))); }
+    forma(c, '#ffd23f', elipse(0, -30, 5.5));
+  } },
+  { id: 'bruxo', nome: 'Chapéu de bruxo', conquista: 'coragem', cabeca(c) {
+    forma(c, '#3b2a78', elipse(0, -17, 39, 9), true);
+    forma(c, '#5a3fb0', c => { c.moveTo(-22, -18); c.quadraticCurveTo(-10, -48, 4, -76); c.quadraticCurveTo(12, -80, 24, -66); c.quadraticCurveTo(10, -62, 22, -18); c.closePath(); }, true);
+    forma(c, '#a5e65f', caixa(-21, -26, 42, 7, 2)); for (const [x, y, r] of [[-5, -38, 3.4], [7, -52, 2.8]]) forma(c, '#ffd23f', elipse(x, y, r));
+  } },
+  { id: 'faixa', nome: 'Faixa ninja', conquista: 'intocavel', cabeca(c, frente) {
+    const s = frente ? 1 : -1;
+    membro(c, '#b3202a', 6, s * 25, -13, s * 40, -14, s * 46, 2); membro(c, '#e5383b', 6, s * 25, -14, s * 40, -24, s * 50, -14);
+    membro(c, '#e5383b', 9, -25, -13, 0, -20, 25, -13); if (frente) { forma(c, '#e6e9f5', caixa(-10, -22, 20, 9, 3)); forma(c, '#8f9ab8', elipse(0, -17.5, 2.6)); }
   } }
 ];
 

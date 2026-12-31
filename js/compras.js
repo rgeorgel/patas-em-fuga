@@ -5,7 +5,7 @@ const PRODUTOS = [
   { id: 'apoiador', nome: 'Apoiador', frase: 'Petiscos em dobro em toda corrida e a skin Ouro em todos os bichos.', dobro: true, skin: 'ouro', da: c => c.endsWith(':ouro') },
   { id: 'pacote_estelar', nome: 'Pacote Estelar', frase: 'A skin Estelar dos sete bichos.', skin: 'estelar', da: c => c.endsWith(':estelar') },
   { id: 'pacote_terror', nome: 'Pacote Terror', frase: 'Zumbi, Múmia, Esqueleto e Vampiro em todos os bichos.', skin: 'vampiro', da: c => /:(zumbi|mumia|esqueleto|vampiro)$/.test(c) },
-  { id: 'pacote_guarda_roupa', nome: 'Guarda-roupa', frase: 'Todas as roupas e todos os acessórios.', roupa: 'astronauta', da: c => !c.includes(':') }
+  { id: 'pacote_guarda_roupa', nome: 'Guarda-roupa', frase: 'Todas as roupas e todos os acessórios à venda na loja.', roupa: 'astronauta', da: c => !c.includes(':') }
 ];
 
 const Compras = {

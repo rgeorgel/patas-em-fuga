@@ -18,6 +18,8 @@
 > • Escudo, ímã e petiscos em dobro pelo caminho, e combos que valem mais
 > • Skins, roupas e acessórios para trocar pelos petiscos que você junta
 > • Um top 10 para cada cenário
+> • Um álbum de conquistas, com acessórios que só se ganham jogando
+> • Desafie um amigo a bater a sua marca
 > • Funciona sem internet e sem criar conta
 > • Sem anúncios
 >
@@ -43,7 +45,7 @@ Confira cada resposta: quem declara é você.
 - **Público-alvo:** inclua as faixas de crianças que você quer atender. O desenho atrai crianças, e o Google pode discordar se você disser que é só para adultos. Isso liga a política para famílias; o jogo não tem anúncios nem rastreamento.
 - **Anúncios:** não.
 - **Acesso ao app:** tudo funciona sem login.
-- **Classificação (questionário IARC):** violência leve de desenho e cenas de susto leves (castelo, fantasmas, zumbis); compras digitais: sim; itens aleatórios pagos: não; os usuários interagem ou trocam conteúdo: há apelidos públicos no ranking, com filtro e denúncia, sem conversa.
+- **Classificação (questionário IARC):** violência leve de desenho e cenas de susto leves (castelo, fantasmas, zumbis); compras digitais: sim; itens aleatórios pagos: não; os usuários interagem ou trocam conteúdo: há apelidos públicos no ranking, com filtro e denúncia, sem conversa. Dá para compartilhar, pelo menu do Android, uma imagem com a marca da corrida, sem apelido.
 
 **Segurança dos dados:**
 

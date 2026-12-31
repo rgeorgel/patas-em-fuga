@@ -34,7 +34,7 @@ canvas { display: block } #bichos canvas { width: 100%; height: 100% }
 #recorde { flex: 1 0 100%; text-align: center; font-size: 14px; color: var(--suave); margin: 0 }
 .dica { grid-column: 1 / -1; font-size: 14px; color: var(--suave); text-align: center }
 #loja { max-height: 50% } h3 { font: 800 16px Nunito, sans-serif; margin: 12px 0 0 }
-:is(#loja, #ranking, #conta, #missoes) header { display: flex; justify-content: space-between; align-items: center }
+:is(#loja, #ranking, #conta, #missoes, #album) header { display: flex; justify-content: space-between; align-items: center }
 .itens { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 8px }
 .itens button { padding: 10px; display: grid; justify-items: center; line-height: 1.2 } .itens canvas { width: 100px; height: 100px }
 .itens span { font-size: 14px; font-weight: 600; margin-top: 3px } .itens [aria-disabled=true] { cursor: default; color: var(--suave) }
@@ -63,6 +63,14 @@ input { font: inherit; font-weight: 800; flex: 1 1 150px; min-height: 48px; padd
 #m-lista .andamento { height: 12px; border-radius: 9px; background: var(--papel); overflow: hidden } #m-lista .andamento i { display: block; height: 100%; border-radius: 9px; background: #12a594 }
 #m-lista .cumprida { background: var(--bola) } .terror #m-lista .cumprida { color: #14102a }
 #cumprida { position: fixed; left: 50%; top: calc(128px + var(--cima)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); border-radius: 18px; margin: 0; text-align: center; pointer-events: none; background: #dcf045; color: #1f1838 } #ajuda:has(+ #cumprida:not(:empty)) { visibility: hidden } #cumprida:empty, #f-missoes:empty { display: none } #f-missoes { font-weight: 800 }
+#album { width: min(720px, calc(100% - 24px)); max-height: min(84%, 760px) }
+#al-lista { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 10px } #al-lista li { display: grid; justify-items: center; align-content: start; gap: 3px; padding: 10px; border-radius: 18px; background: var(--leve); text-align: center; line-height: 1.2 }
+#al-lista canvas { width: 92px; height: 92px } #al-lista span { font-size: 14px } #al-lista .premio { font-weight: 800 } #al-lista .tem { background: var(--bola) } .terror #al-lista .tem { color: #14102a }
+#al-lista .andamento { width: 100%; height: 10px; border-radius: 9px; background: var(--papel); overflow: hidden } #al-lista .andamento i { display: block; height: 100%; border-radius: 9px; background: #12a594 }
+#desafiar-amigo { flex: 1 0 100% }
+#convite canvas { width: 140px; height: 140px; margin: auto } #convite b { font: 400 48px/1 "Lilita One", sans-serif } #convite p { margin: 0 }
+#d-imagem { width: auto; height: auto; max-width: 100%; max-height: 38vh; margin: auto; border-radius: 16px } #d-aviso:empty, #f-album:empty, #f-desafio:empty { display: none } #f-album, #f-desafio { font-weight: 800 }
+@media (max-height: 520px) { #desafiar { width: min(620px, calc(100% - 24px)); grid-template-columns: auto 1fr; gap: 6px 14px } #d-imagem { grid-row: 1 / 7; max-height: calc(100vh - 60px) } #convite canvas { display: none } }
 @media (pointer: coarse), (max-height: 520px) { #ativos .ficha { min-height: 32px; padding: 4px 12px; font-size: 14px } }
 #ativos { position: fixed; left: calc(16px + var(--esq)); bottom: calc(20px + var(--baixo)); display: grid; justify-items: start; row-gap: 6px; pointer-events: none; font-variant-numeric: tabular-nums }
 .tempo { background: linear-gradient(90deg, #7b4bd6 var(--p, 0%), var(--tinta) var(--p, 0%)) } #a-escudo { background: #1c6ea8 }

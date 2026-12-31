@@ -108,7 +108,7 @@ test('cada cenário só solta obstáculos que ele sabe desenhar', () => {
 test('roupas e acessórios vestem todo bicho e toda skin, de frente e de costas', () => {
   const { telaFalsa, ACESSORIOS, ROUPAS, desenharBicho } = require('./ajuda.js'), c = telaFalsa().getContext('2d');
   const ids = [...ACESSORIOS, ...ROUPAS].map(i => i.id); assert.equal(new Set(ids).size, ids.length);
-  for (const i of [...ACESSORIOS, ...ROUPAS]) assert.ok(i.preco > 0 && i.nome, i.id);
+  for (const i of [...ACESSORIOS, ...ROUPAS]) assert.ok((i.preco > 0) !== !!i.conquista && i.nome, i.id);
   for (const b of BICHOS) for (const s of [{}, ...skinsDe(b)]) for (const r of [null, ...ROUPAS]) for (const a of [null, ...ACESSORIOS]) for (const frente of [true, false]) {
     c.setTransform(1, 0, 0, 1, 0, 0); // acusa save sem restore do desenho anterior
     desenharBicho(c, { ...b, ...s, id: b.id }, { rabo: .5, passo: 1, correndo: !frente, noAr: !frente }, frente, a, r);

@@ -24,7 +24,7 @@ const roupa = () => ROUPAS.find(r => r.id === salvo.roupa);
 let estado = 'menu', corrida = new Corrida(bicho()), ultimo = 0, sobra = 0, guardados = 0;
 
 // Telas em que o bicho fica parado, fora de uma corrida.
-const NO_MENU = ['menu', 'missoes', 'loja', 'ranking', 'conta', 'instalacao', 'adulto'];
+const NO_MENU = ['menu', 'missoes', 'album', 'convite', 'loja', 'ranking', 'conta', 'instalacao', 'adulto'];
 const cena = () => ({ cenario: cenario(), menu: NO_MENU.includes(estado), painel: $(estado)?.offsetTop, acessorio: acessorio(), roupa: roupa() });
 
 const toque = matchMedia('(pointer: coarse)').matches;
@@ -50,14 +50,14 @@ function retomarCorrida(g) {
   montarCenarios(); escolher(g.bicho);
   const volta = Corrida.retomar(bicho(), { ...cenario().nivel, bonus: g.bonus }, g.corrida); if (!volta) return;
   partida = { id: Promise.resolve(g.partida), numero: g.partida, cenario: g.cenario, bicho: g.bicho };
-  corrida = volta; sobra = 0; guardados = corrida.ganhos; contado = Missoes.foto(corrida); cumpridas = []; mostrarVidas(); placar();
+  corrida = volta; sobra = 0; guardados = corrida.ganhos; contado = Missoes.foto(corrida); cumpridas = []; ganhas = []; passou = false; mostrarVidas(); placar();
   tela.perto = tela.giro = 0; // câmera já atrás do bicho, sem a virada do menu
   guardarCorrida(); mostrar('pausa'); $('continuar').focus({ preventScroll: true });
 }
 
 function mostrar(novo) {
   estado = novo; gestos.limpar(); if (novo !== 'jogando') Musica.parar(); if (novo !== 'menu') Nativo.vigiar();
-  for (const id of [...NO_MENU, 'pausa', 'fim']) $(id).hidden = id !== novo;
+  for (const id of [...NO_MENU, 'pausa', 'fim', 'desafiar']) $(id).hidden = id !== novo;
   $('placar').hidden = ensinando() || (novo !== 'jogando' && novo !== 'pausa');
   $('poder').hidden = $('ativos').hidden = novo !== 'jogando'; if (novo !== 'jogando') $('chefe').hidden = true; if (novo !== 'jogando') $('cumprida').textContent = '';
   $('pausar').hidden = novo !== 'jogando';
@@ -116,11 +116,12 @@ function aVista(l) {
   const e = l.querySelector('[aria-pressed=true]');
   if (e) l.scrollLeft = e.offsetLeft - l.offsetLeft - (l.clientWidth - e.offsetWidth) / 2;
 }
-const meu = i => !i.preco || Conta.tem(salvo, i.chave) || Compras.tem(salvo, i.chave);
+// Acessório do álbum: só com a figurinha. O resto é grátis, trocado por petiscos ou vem num pacote.
+const meu = i => i.conquista ? Conta.tem(salvo, Conquistas.chave({ id: i.conquista })) : !i.preco || Conta.tem(salvo, i.chave) || Compras.tem(salvo, i.chave);
 // Compra reembolsada ou de outra conta: o bicho não continua vestido com ela.
 function tirarSemDono() {
   for (const b of BICHOS) { const s = skinsDe(b).find(s => s.id === salvo.skins[b.id]); if (s && (s === SKIN_OURO ? !Compras.tem(salvo, `${b.id}:ouro`) : !meu({ preco: s.preco, chave: `${b.id}:${s.id}` }))) salvo.skins[b.id] = null; }
-  if (acessorio() && !meu({ preco: 1, chave: salvo.usando })) salvo.usando = null;
+  if (acessorio() && !meu({ preco: 1, chave: salvo.usando, conquista: acessorio().conquista })) salvo.usando = null;
   if (roupa() && !meu({ preco: 1, chave: salvo.roupa })) salvo.roupa = null;
 }
 // Pacotes pagos. Só aparecem quando a Play Store respondeu com os preços.
@@ -168,7 +169,7 @@ function montarLoja() {
   $('loja').classList.toggle('assombrada', salvo.terror);
   $('t-terror').textContent = `Skins de terror de ${b.nome}`;
   const extras = ACESSORIOS.map(a => ({
-    chave: a.id, nome: a.nome, preco: a.preco, ver: [bicho(), a],
+    chave: a.id, nome: a.nome, preco: a.preco || 0, conquista: a.conquista, ver: [bicho(), a],
     usa: salvo.usando === a.id, usar() {
       salvo.usando = salvo.usando === a.id ? null : a.id;
       if (salvo.usando && a.cabeca && roupa()?.fechada) salvo.roupa = null; // chapéu não cabe com capacete fechado
@@ -185,13 +186,14 @@ function montarLoja() {
   for (const [onde, lista] of [['skins', skins], ['s-terror', terror], ['roupas', roupas], ['itens', extras]]) {
     $(onde).innerHTML = lista.map(i => {
       const tem = meu(i), falta = i.preco - Conta.saldo(salvo);
-      const texto = i.usa ? (i.fixo ? 'Em uso' : 'Tirar') : tem ? 'Usar' : falta > 0 ? `${i.preco} petiscos, faltam ${falta}` : `Trocar por ${i.preco}`;
+      const texto = i.usa ? (i.fixo ? 'Em uso' : 'Tirar') : tem ? 'Usar' : i.conquista ? 'Prêmio do álbum' : falta > 0 ? `${i.preco} petiscos, faltam ${falta}` : `Trocar por ${i.preco}`;
       return `<button data-chave="${i.chave}" aria-pressed="${i.usa}" ${!tem && falta > 0 ? 'aria-disabled="true"' : ''}><canvas width="200" height="200"></canvas><b>${i.nome}</b><span>${texto}</span></button>`;
     }).join('');
     [...$(onde).children].forEach((e, n) => {
       const i = lista[n]; miniatura(e.firstChild, ...i.ver);
       e.onclick = () => {
         if (!meu(i)) {
+          if (i.conquista) return abrirAlbum();
           if (Conta.saldo(salvo) < i.preco) return;
           salvo.itens[i.chave] = i.preco; Som.ligar(); Som.tocar('comprar');
         }
@@ -202,16 +204,33 @@ function montarLoja() {
   }
 }
 // Missões do dia. As regras ficam em js/missoes.js. contado: medidas da corrida já somadas; cumpridas: as desta corrida.
-let contado = null, cumpridas = [], tCumprida = 0;
+let contado = null, cumpridas = [], ganhas = [], tCumprida = 0; // ganhas: figurinhas desta corrida
 const contarNoMenu = () => { Missoes.renovar(salvo); $('abrir-missoes').textContent = `Missões ${Missoes.ver(salvo).filter(m => m.cumprida).length}/3`; };
 function contarMissoes() {
-  const agora = Missoes.foto(corrida), novas = Missoes.contar(salvo, contado, agora, partida); contado = agora;
-  if (!novas.length) return;
-  cumpridas.push(...novas); salvar(); Som.tocar('comprar');
-  $('cumprida').textContent = novas.map(m => `Missão cumprida! +${m.premio} petiscos`).join(' ');
+  const agora = Missoes.foto(corrida), novas = Missoes.contar(salvo, contado, agora, partida), figurinhas = Conquistas.conferir(salvo, corrida, partida); contado = agora;
+  if (!novas.length && !figurinhas.length) return;
+  cumpridas.push(...novas); ganhas.push(...figurinhas); salvar(); Som.tocar('comprar');
+  $('cumprida').textContent = [...novas.map(m => `Missão cumprida! +${m.premio} petiscos.`), ...figurinhas.map(q => `Figurinha nova: ${q.nome}!`)].join(' ');
   apagarAviso();
 }
 const apagarAviso = () => { clearTimeout(tCumprida); tCumprida = setTimeout(() => { $('cumprida').textContent = ''; }, 3500); };
+// Álbum de conquistas (js/conquistas.js). A figurinha que falta aparece só como sombra.
+const contarNoAlbum = () => { $('abrir-album').textContent = `Álbum ${CONQUISTAS.filter(q => Conquistas.tem(salvo, q)).length}/${CONQUISTAS.length}`; };
+function figurinha(cv, q) {
+  const c = cv.getContext('2d'), l = cv.width, b = BICHOS.find(b => b.id === (q.rosto || q.bicho));
+  if (b) miniatura(cv, b, Conquistas.premio(q), !!q.rosto);
+  else { c.setTransform(l / 165, 0, 0, l / 165, l / 2, l * .95); q.desenho(c); }
+  if (!q.tem) { c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-in'; c.fillStyle = '#a79fc4'; c.fillRect(0, 0, l, l); }
+}
+function abrirAlbum() {
+  corrida = new Corrida(bicho()); mostrar('album'); const l = Conquistas.ver(salvo);
+  $('al-total').textContent = `${l.filter(q => q.tem).length} de ${l.length}`;
+  $('al-lista').innerHTML = l.map(q => `<li class="${q.tem ? 'tem' : ''}"><canvas width="184" height="184"></canvas><b>${q.nome}</b><span>${q.texto}</span>` +
+    (Conquistas.premio(q) ? `<span class="premio">${q.tem ? 'Na loja' : 'Prêmio'}: ${Conquistas.premio(q).nome}</span>` : '') +
+    (q.tem ? '<span>Conquistada!</span>' : q.feito === null ? '' : `<div class="andamento"><i style="width:${q.feito / q.alvo * 100}%"></i></div><span>${q.feito} de ${q.alvo}${q.unidade || ''}</span>`) + '</li>').join('');
+  [...$('al-lista').children].forEach((e, n) => figurinha(e.firstChild, l[n]));
+  $('al-voltar').focus({ preventScroll: true }); $('album').scrollTop = 0;
+}
 function abrirMissoes() {
   Missoes.renovar(salvo); corrida = new Corrida(bicho()); mostrar('missoes');
   $('m-lista').innerHTML = Missoes.ver(salvo).map(m => `<li class="${m.cumprida ? 'cumprida' : ''}"><b>${Missoes.texto(m)}</b><span class="premio">+${m.premio} petiscos</span>` +
@@ -271,7 +290,7 @@ async function oferecerRanking(p, metros) {
   $('f-ranking').hidden = true; $('f-lugar').textContent = ''; $('f-ranking').onsubmit = e => e.preventDefault();
   const id = await p.id; if (!id) return;
   let top; try { top = await Ranking.top(p.cenario); } catch { return; }
-  if (partida !== p || estado !== 'fim' || !Ranking.entra(top, metros, salvo.enviados[p.cenario])) return;
+  if (partida !== p || !noFim() || !Ranking.entra(top, metros, salvo.enviados[p.cenario])) return;
   $('apelido').value = salvo.conta?.nome || salvo.apelido; $('apelido').readOnly = !!salvo.conta;
   const enviar = async () => {
     if ($('f-enviar').disabled) return;
@@ -288,7 +307,7 @@ async function oferecerRanking(p, metros) {
       texto = erro.codigo ? erro.message : 'Sem conexão com o ranking. Tente de novo.';
     }
     $('f-enviar').disabled = false;
-    if (partida !== p || estado !== 'fim') return;
+    if (partida !== p || !noFim()) return;
     $('f-ranking').hidden = resolvido; $('f-lugar').textContent = texto;
     if (resolvido) $('denovo').focus({ preventScroll: true });
   };
@@ -412,7 +431,7 @@ function fimDaAula() {
 function comecar() {
   const p = partida = { id: Ranking.comecar(idCenario()), cenario: idCenario(), bicho: ficha().id };
   p.id.then(n => { p.numero = n; });
-  corrida = new Corrida(bicho(), Math.random, Compras.dobro(salvo) ? { ...cenario().nivel, bonus: cenario().nivel.bonus * 2 } : cenario().nivel); sobra = 0; guardados = 0; Missoes.renovar(salvo); contado = Missoes.foto(corrida); cumpridas = []; tela.particulas = []; Musica.recomecar(); Som.ligar(); Som.tocar('comecar');
+  corrida = new Corrida(bicho(), Math.random, Compras.dobro(salvo) ? { ...cenario().nivel, bonus: cenario().nivel.bonus * 2 } : cenario().nivel); sobra = 0; guardados = 0; Missoes.renovar(salvo); contado = Missoes.foto(corrida); cumpridas = []; ganhas = []; passou = false; tela.particulas = []; Musica.recomecar(); Som.ligar(); Som.tocar('comecar');
   mostrarVidas(); guardarCorrida();
   mostrar('jogando'); placar(); document.activeElement?.blur();
 }
@@ -430,7 +449,7 @@ function mostrarAtivos() {
 }
 function placar() {
   mostrarAtivos();
-  $('metros').textContent = Math.floor(corrida.dist) + ' m'; $('pegos').textContent = corrida.ganhos;
+  $('metros').textContent = Math.floor(corrida.dist) + (alvo() ? ` m de ${alvo().metros}` : ' m'); $('pegos').textContent = corrida.ganhos;
   const p = corrida.bicho.poder, ligado = corrida.tPoder > 0, b = $('poder');
   b.style.setProperty('--p', (ligado ? corrida.tPoder / p.dura : corrida.energia / p.custo) * 100 + '%');
   b.classList.toggle('pronto', corrida.podeUsar); b.classList.toggle('ligado', ligado);
@@ -442,6 +461,48 @@ function placar() {
   $('vidas').setAttribute('aria-label', corrida.vidas === 1 ? '1 vida' : `${corrida.vidas} vidas`);
   [...$('vidas').children].forEach((e, i) => e.classList.toggle('foi', i >= corrida.vidas));
 }
+// Desafio entre amigos (js/desafio.js). desafio: o que foi aceito; vale no cenário dele, com qualquer bicho, até ser batido ou o jogo fechar.
+let desafio = null, passou = false, minhaMarca = null, retrato = null;
+const alvo = () => desafio && partida?.cenario === desafio.cenario ? desafio : null;
+const noFim = () => estado === 'fim' || estado === 'desafiar';
+function verSePassou() {
+  if (passou || !alvo() || Math.floor(corrida.dist) <= alvo().metros) return;
+  passou = true; $('cumprida').textContent = 'Você passou a marca do seu amigo!'; apagarAviso(); Som.tocar('comprar');
+}
+// A corrida interrompida continua guardada enquanto a pessoa decide.
+function convidar(d, interrompida) {
+  history.replaceState(history.state, '', location.pathname); // recarregar a página não convida de novo
+  if (interrompida) try { localStorage.setItem(CHAVE_CORRIDA, JSON.stringify(interrompida)); } catch { /* sem armazenamento */ }
+  miniatura($('cv-bicho'), BICHOS.find(b => b.id === d.bicho));
+  $('cv-metros').textContent = d.metros + ' m'; $('cv-onde').textContent = `com ${BICHOS.find(b => b.id === d.bicho).nome} no cenário ${CENARIOS[d.cenario].nome}. Você passa essa marca?`;
+  $('cv-aceitar').onclick = () => {
+    desafio = d; salvo.terror = !!CENARIOS[d.cenario].terror; if (!salvo.terror) salvo.cenario = d.cenario;
+    montarCenarios(); escolher(d.bicho); jogar();
+  };
+  $('cv-nao').onclick = () => { menu(); if (interrompida) retomarCorrida(interrompida); };
+  mostrar('convite'); $('cv-aceitar').focus({ preventScroll: true });
+}
+async function desafiar() {
+  const d = minhaMarca; retrato = null; mostrar('desafiar'); $('d-aviso').textContent = '';
+  const jeito = () => { const j = Desafio.jeito(retrato); $('d-enviar').hidden = !j; $('d-baixar').hidden = Nativo.app || j === 'imagem'; $('d-copiar').classList.toggle('forte', !j); };
+  $('d-imagem').setAttribute('aria-label', Desafio.marca(d)); $('d-voltar').focus({ preventScroll: true });
+  try { await Promise.all(['400 40px "Lilita One"', '800 20px Nunito'].map(f => document.fonts.load(f))); } catch { /* usa a letra do sistema */ }
+  Desafio.desenhar($('d-imagem'), d, { bicho: bicho(), acessorio: acessorio(), roupa: roupa() });
+  jeito(); retrato = await Desafio.imagem($('d-imagem')); jeito();
+}
+$('desafiar-amigo').onclick = desafiar; $('d-voltar').onclick = () => { mostrar('fim'); $('denovo').focus({ preventScroll: true }); };
+$('d-enviar').onclick = async () => {
+  try { await Desafio.enviar(minhaMarca, retrato); $('d-aviso').textContent = ''; }
+  catch (e) { if (e.name !== 'AbortError') $('d-aviso').textContent = 'Não deu para compartilhar. Copie o convite.'; }
+};
+$('d-copiar').onclick = async () => {
+  try { await navigator.clipboard.writeText(Desafio.texto(minhaMarca)); $('d-aviso').textContent = 'Convite copiado. É só colar na conversa!'; }
+  catch { $('d-aviso').textContent = Desafio.link(minhaMarca); }
+};
+$('d-baixar').onclick = () => {
+  if (!retrato) return; const a = document.createElement('a'), u = URL.createObjectURL(retrato);
+  a.href = u; a.download = retrato.name; a.click(); setTimeout(() => URL.revokeObjectURL(u), 10000);
+};
 // Na última batida, antes da tela de fim: fechar o aplicativo nesse instante não perde o recorde nem devolve a vida.
 let recordeAntes = 0;
 function registrarFim() {
@@ -456,9 +517,13 @@ function terminar() {
   $('f-petiscos').textContent = `+${corrida.ganhos} petiscos${extra || (bonus > 1 && petiscos) ? ` (${petiscos} ${petiscos === 1 ? 'pego' : 'pegos'}${bonus > 1 ? `, ${vezes(bonus)} do cenário` : ''}${extra ? ', mais combo e extras' : ''})` : ''}, ${Conta.saldo(salvo)} no total`;
   $('f-feitos').textContent = [corrida.melhorCombo >= 10 && `Melhor combo: ${corrida.melhorCombo}`, corrida.chefes && `Chefes vencidos: ${corrida.chefes}`].filter(Boolean).join('. ');
   $('f-missoes').textContent = cumpridas.map(m => `Missão cumprida: ${Missoes.texto(m)}. +${m.premio}`).join(' ');
+  $('f-album').textContent = ganhas.map(q => `Figurinha nova: ${q.nome}.${Conquistas.premio(q) ? ` ${Conquistas.premio(q).nome} liberado na loja!` : ''}`).join(' ');
+  const d = alvo(); $('f-desafio').textContent = !d ? '' : m > d.metros ? `Você bateu a marca do seu amigo, de ${d.metros} m! Desafie de volta.` : `Seu amigo fez ${d.metros} m. ${m === d.metros ? 'Empate! Falta 1 m para passar.' : `Faltaram ${d.metros - m} m para empatar.`}`;
+  if (d && m > d.metros) desafio = null;
+  minhaMarca = { cenario: partida.cenario, bicho: partida.bicho, metros: m }; $('desafiar-amigo').hidden = !m;
   mostrar('fim'); $('denovo').focus({ preventScroll: true }); oferecerRanking(partida, m); sincronizar();
 }
-const menu = () => { esquecerCorrida(); mostrar('menu'); montarBichos(); montarCenarios(); escolher(salvo.bicho); };
+const menu = () => { esquecerCorrida(); if (Conquistas.conferir(salvo).length) salvar(); contarNoAlbum(); mostrar('menu'); montarBichos(); montarCenarios(); escolher(salvo.bicho); };
 const pausar = () => { if (estado === 'jogando' && !corrida.fim) { guardarCorrida(); salvar(); mostrar('pausa'); $('continuar').focus(); } };
 const continuar = () => { sobra = 0; Som.ligar(); mostrar('jogando'); document.activeElement?.blur(); };
 const som = () => { $('som').textContent = salvo.mudo ? 'Som desligado' : salvo.semMusica ? 'Som: só efeitos' : 'Som ligado'; Som.mudo = salvo.mudo; Musica.ligada = !salvo.semMusica; };
@@ -467,6 +532,7 @@ $('jogar').onclick = jogar; $('denovo').onclick = comecar; $('recomecar').onclic
 $('como').onclick = ensinar; $('ja-sei').onclick = fimDaAula;
 $('pausar').onclick = pausar; $('continuar').onclick = continuar; $('sair').onclick = $('trocar').onclick = $('voltar').onclick = menu;
 const abrirLoja = () => { corrida = new Corrida(bicho()); mostrar('loja'); montarLoja(); $('voltar').focus({ preventScroll: true }); $('loja').scrollTop = 0; };
+$('abrir-album').onclick = abrirAlbum; $('al-voltar').onclick = menu;
 $('abrir-missoes').onclick = abrirMissoes; $('m-voltar').onclick = menu;
 $('abrir-loja').onclick = $('f-loja').onclick = abrirLoja;
 $('abrir-ranking').onclick = () => abrirRanking(idCenario()); $('f-ver').onclick = () => abrirRanking(partida.cenario); $('r-voltar').onclick = menu;
@@ -486,6 +552,8 @@ function voltar() {
   if (estado === 'jogando') pausar();
   else if (estado === 'pausa') return true; // outro gesto sem querer não pode jogar a corrida fora
   else if (estado === 'adulto') aoDesistir();
+  else if (estado === 'desafiar') $('d-voltar').onclick();
+  else if (estado === 'convite') $('cv-nao').onclick();
   else if (!$('c-voltar').disabled) { $('c-form').reset(); menu(); }
   return true;
 }
@@ -534,7 +602,7 @@ function quadro(agora) {
   if (estado === 'jogando') {
     // Passo fixo: o jogo se comporta igual em qualquer tela.
     for (sobra += d; sobra >= 1 / 120; sobra -= 1 / 120) corrida.passoDe(1 / 120);
-    if (!ensinando()) contarMissoes(); // antes dos eventos: a última batida já salva tudo
+    if (!ensinando()) { contarMissoes(); verSePassou(); } // antes dos eventos: a última batida já salva tudo
     for (const e of corrida.eventos.splice(0)) {
       Som.tocar(e.tipo); vibrar(e.tipo);
       if (e.tipo === 'chao') tela.soltar('poeira', corrida.x, .05);
@@ -561,7 +629,8 @@ function quadro(agora) {
 }
 new ResizeObserver(() => { tela.ajustar(); tela.desenhar(corrida, 0, cena()); }).observe($('tela'));
 tela.ajustar(); som();
-const interrompida = lerCorrida(); menu(); if (interrompida) retomarCorrida(interrompida);
+const interrompida = lerCorrida(), convite = Desafio.ler(location.search); menu();
+if (convite) convidar(convite, interrompida); else if (interrompida) retomarCorrida(interrompida);
 sincronizar().then(conferirCompras);
 Compras.loja?.addListener('transactionUpdated', conferirCompras); // pagamento pendente aprovado, por exemplo
 Compras.buscarPrecos().then(() => { if (estado === 'loja') montarLoja(); }, () => { /* loja fora do ar: os pacotes não aparecem */ }); requestAnimationFrame(quadro);
