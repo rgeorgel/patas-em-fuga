@@ -1,26 +1,29 @@
 # API do ranking
 
-.NET 10 + Postgres 16, em docker-compose. Um top 10 por cenário, com a melhor marca de cada aparelho.
+.NET 10 + Postgres, em docker-compose. Um top 10 por cenário, com a melhor marca de cada aparelho.
 
-## Subir
+## Rodar aqui
+
+Sobe a API com um Postgres só dela, em `localhost:6700`:
 
 ```bash
-cp .env.example .env    # preencha POSTGRES_PASSWORD e CORS_ORIGENS
-docker compose up -d --build
+cp .env.example .env    # preencha POSTGRES_PASSWORD
+docker compose -f docker-compose-local.yml up -d --build
 curl http://localhost:6700/health
 ```
 
-As tabelas são criadas sozinhas. O banco fica no volume `patas_postgres`; `docker compose down` não o apaga, `down -v` apaga.
+O banco fica no volume `patas_postgres`; `down` não o apaga, `down -v` apaga.
 
-## Colocar no ar
+## Colocar no ar (Coolify)
 
-1. Aponte `api-patas.georgel.ca` para o servidor e ligue o proxy com HTTPS nele. O jogo abre em
-   https, e o navegador bloqueia chamadas a uma API sem https.
-   - nginx/Caddy na mesma máquina: encaminhe para `127.0.0.1:6700`.
-   - Coolify: crie um recurso Docker Compose a partir do repositório, com a pasta `servidor` como base, e ponha o domínio
-     no serviço `api`, porta 8080.
-2. Em `CORS_ORIGENS`, liste os endereços de onde o jogo é aberto.
-3. Publique o jogo de novo. O endereço da API fica em `RANKING_NO_AR`, no `js/ranking.js`.
+O `docker-compose.yml` tem só a API; o Postgres (13 ou mais novo) é um recurso separado. As tabelas são criadas sozinhas.
+
+1. Crie o recurso pelo repositório, com Build Pack **Docker Compose** e Base Directory `/servidor`.
+2. Ligue **Connect To Predefined Network**, para a API alcançar o banco pela rede interna.
+3. Em `DB_CONNECTION_STRING`, ponha a URL **interna** do Postgres.
+4. No serviço `api`, ponha o domínio `https://api-patas.georgel.ca:8080` (8080 é a porta do contêiner).
+
+`CORS_ORIGENS` lista os endereços de onde o jogo é aberto. O endereço da API fica em `RANKING_NO_AR`, no `js/ranking.js`.
 
 ## Endpoints
 
@@ -35,17 +38,13 @@ A API mede o tempo da corrida e recusa distâncias impossíveis para ele. Isso n
 
 ## Manutenção
 
-Apagar um apelido impróprio:
+Apagar um apelido impróprio, no terminal do Postgres:
 
-```bash
-docker compose exec postgres psql -U patas -d patas -c "delete from recordes where apelido = 'fulano'"
+```sql
+delete from recordes where apelido = 'fulano';
 ```
 
-Backup:
-
-```bash
-docker compose exec -T postgres pg_dump -U patas patas > backup.sql
-```
+O backup é o do próprio Postgres no Coolify.
 
 Testes (sobem um banco separado e o apagam no fim): `./testes/rodar.sh`
 

@@ -2,8 +2,8 @@ using System.Threading.RateLimiting;
 using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
-var conexao = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException("Defina ConnectionStrings__DefaultConnection.");
+var conexao = Conexao(builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Defina ConnectionStrings__DefaultConnection."));
 var origens = (builder.Configuration["Cors:Origens"] ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 var limite = builder.Configuration.GetValue("LimitePorMinuto", 120);
 
@@ -53,6 +53,21 @@ api.MapPost("", async (string cenario, Envio e, Banco banco) =>
 app.Run();
 
 static IResult Erro(int codigo, string texto) => Results.Json(new { erro = texto }, statusCode: codigo);
+
+// O Npgsql só entende Host=...;Database=...; o Coolify mostra postgres://usuario:senha@servidor:5432/banco.
+static string Conexao(string texto)
+{
+    if (!texto.StartsWith("postgres://") && !texto.StartsWith("postgresql://")) return texto;
+    var url = new Uri(texto);
+    var quem = url.UserInfo.Split(':', 2);
+    var c = new NpgsqlConnectionStringBuilder
+    {
+        Host = url.Host, Port = url.Port > 0 ? url.Port : 5432, Database = Uri.UnescapeDataString(url.AbsolutePath.TrimStart('/')),
+        Username = Uri.UnescapeDataString(quem[0]), Password = quem.Length > 1 ? Uri.UnescapeDataString(quem[1]) : null
+    };
+    if (url.Query.Contains("sslmode=require")) c.SslMode = SslMode.Require;
+    return c.ConnectionString;
+}
 
 // Mesma ordem do LegalManager: Cloudflare, depois o último item que o nosso proxy anexou.
 static string Ip(HttpContext http) =>

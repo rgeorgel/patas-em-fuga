@@ -1,7 +1,7 @@
 // Testa a API de verdade, com o banco. Use ./testes/rodar.sh, que sobe um ambiente separado e o apaga no fim.
 const test = require('node:test'), assert = require('node:assert'), { execFileSync } = require('node:child_process');
 const URL = process.env.API_URL, ORIGEM = 'https://patas.surge.sh';
-const sql = c => execFileSync('docker', ['compose', '-p', 'patas-teste', 'exec', '-T', 'postgres', 'psql', '-U', 'patas', '-d', 'patas', '-tAc', c], { encoding: 'utf8' }).trim();
+const sql = c => execFileSync('docker', ['exec', 'patas-teste-postgres-1', 'psql', '-U', 'patas', '-d', 'patas', '-tAc', c], { encoding: 'utf8' }).trim();
 const pedir = async (caminho, corpo, ip = '1.1.1.1', metodo = corpo === undefined ? 'GET' : 'POST') => {
   const r = await fetch(URL + caminho, { method: metodo, headers: { Origin: ORIGEM, 'X-Forwarded-For': ip, ...(corpo && { 'Content-Type': 'application/json' }) }, body: corpo ? JSON.stringify(corpo) : undefined });
   return { codigo: r.status, cors: r.headers.get('access-control-allow-origin'), dados: await r.json().catch(() => null) };
