@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Patas em Fuga</title>
+<meta name="claude:search" content="Jogo de corrida infinita em três pistas, no estilo Subway Surfers, com gato, cachorro, coelho, papagaio, raposa, morsa e tartaruga. A pessoa escolhe o bicho, cada um com um poder, desvia, pula e se abaixa, junta petiscos e troca por skins e acessórios. Desenho vetorial colorido em rua, casa, telhados, terra de gigantes com botas e formigas enormes, fundo do mar com tubarões e orcas e espaço com ETs e meteoros, ou no modo terror, num castelo com fantasmas e zumbis.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<link rel="stylesheet" href="css/estilo.css"></head><body>
+<canvas id="tela" role="img" aria-label="Rua do bairro com o bicho escolhido"></canvas>
+<h1 id="titulo">Patas em Fuga</h1>
+<div id="saldo" class="ficha">Petiscos: <span class="quanto"></span></div>
+
+<div id="placar" hidden>
+  <div class="ficha" id="metros"></div><div class="ficha">Petiscos: <span id="pegos"></span></div>
+  <div class="ficha" id="vidas" role="img"><i></i><i></i><i></i></div>
+</div>
+<button id="pausar" class="ficha" hidden>Pausar</button>
+
+<button id="poder" class="poder" hidden><b id="p-nome"></b><span id="p-dica"></span></button>
+<p id="ajuda" class="ficha" hidden>Setas ou deslize o dedo para correr. Petiscos carregam o poder.</p>
+
+<section id="menu" class="painel">
+  <div id="bichos" role="group" aria-label="Escolha seu bicho"></div>
+  <div class="dados">
+    <h2><span id="nome"></span> <small id="especie"></small></h2>
+    <p id="frase"></p>
+    <p class="linha-poder"><b id="m-poder"></b>: <span id="m-frase"></span></p>
+    <div class="barra"><span>Pulo</span><div><i id="b-pulo"></i></div></div>
+    <div class="barra"><span>Velocidade</span><div><i id="b-vel"></i></div></div>
+  </div>
+  <div class="acoes">
+    <button id="jogar" class="forte">Jogar</button>
+    <button id="abrir-loja">Loja</button><button id="abrir-ranking">Ranking</button><button id="som"></button><button id="terror"></button>
+    <p id="recorde"></p>
+  </div>
+  <p id="castelo" hidden></p>
+  <div id="cenarios" role="group" aria-label="Escolha o cenário"></div>
+  <p id="desafio"></p>
+  <p class="dica">Setas ou deslize o dedo: lados para desviar, cima para pular, baixo para se abaixar. Tecla E usa o poder.</p>
+</section>
+
+<section id="loja" class="painel" hidden>
+  <header><h2>Loja</h2><button id="voltar">Voltar</button></header>
+  <div class="secao"><h3 id="t-skins"></h3><div id="skins" class="itens"></div></div>
+  <div class="secao terrores"><h3 id="t-terror"></h3><div id="s-terror" class="itens"></div></div>
+  <div class="secao"><h3>Roupas</h3><div id="roupas" class="itens"></div></div>
+  <div class="secao"><h3>Acessórios</h3><div id="itens" class="itens"></div></div>
+</section>
+
+<section id="ranking" class="painel" hidden>
+  <header><h2>Top 10</h2><button id="r-voltar">Voltar</button></header>
+  <div id="r-cenarios" role="group" aria-label="Cenário do ranking"></div>
+  <p id="r-aviso" role="status"></p>
+  <ol id="r-lista"></ol>
+</section>
+
+<section id="pausa" class="painel centro" hidden>
+  <h2>Pausado</h2>
+  <button id="continuar" class="forte">Continuar</button><button id="recomecar">Recomeçar</button><button id="sair">Trocar de bicho</button>
+</section>
+
+<section id="fim" class="painel" hidden>
+  <div role="status"><h2 id="f-metros"></h2><p id="f-texto"></p><p id="f-petiscos"></p></div>
+  <form id="f-ranking" hidden>
+    <label for="apelido">Você entrou no top 10! Escolha um apelido:</label>
+    <div><input id="apelido" minlength="2" maxlength="12" required autocomplete="off" spellcheck="false"><button id="f-enviar">Entrar no ranking</button></div>
+    <small>Todo mundo vê o apelido: não use seu nome completo.</small>
+  </form>
+  <p id="f-lugar" role="status"></p>
+  <div class="acoes"><button id="denovo" class="forte">Jogar de novo</button><button id="trocar">Trocar de bicho</button><button id="f-loja">Loja</button><button id="f-ver">Ranking</button></div>
+</section>
+
+<script src="js/desenho.js"></script><script src="js/bichos.js"></script><script src="js/cenarios.js"></script>
+<script src="js/corrida.js"></script><script src="js/tela.js"></script><script src="js/som.js"></script><script src="js/gestos.js"></script><script src="js/ranking.js"></script><script src="js/principal.js"></script>
+</body></html>

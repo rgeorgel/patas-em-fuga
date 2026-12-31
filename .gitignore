@@ -1,0 +1,5 @@
+.DS_Store
+.env
+bin/
+obj/
+.claude/settings.local.json

@@ -1,0 +1,7 @@
+#!/bin/sh
+# Sobe a API e um banco vazio só para os testes (projeto "patas-teste"), testa e apaga os dois.
+cd "$(dirname "$0")/.." || exit 1
+export POSTGRES_PASSWORD=teste API_PORT=6799 API_BIND=127.0.0.1 CORS_ORIGENS=https://patas.surge.sh,http://127.0.0.1:8123 LIMITE_POR_MINUTO=120
+trap 'docker compose -p patas-teste down -v >/dev/null 2>&1' EXIT
+docker compose -p patas-teste up -d --build --wait || { docker compose -p patas-teste logs api; exit 1; }
+API_URL=http://127.0.0.1:6799 node --test testes/api.test.js

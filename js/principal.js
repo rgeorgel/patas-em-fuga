@@ -1,0 +1,297 @@
+// Liga regras, desenho, telas e controles.
+{
+const $ = id => document.getElementById(id);
+const CHAVE = 'corrida-dos-bichos';
+const salvo = { bicho: 'gato', petiscos: 0, recordes: {}, meus: [], usando: null, roupa: null, skins: {}, cenario: 'rua', terror: false, mudo: false, apelido: '', jogador: null, enviados: {} };
+try { Object.assign(salvo, JSON.parse(localStorage.getItem(CHAVE)) || {}); } catch { /* começa do zero */ }
+// Recordes antigos eram só por bicho; passam a valer para a rua.
+for (const b of BICHOS) if (salvo.recordes[b.id]) { salvo.recordes[`${b.id}:rua`] ??= salvo.recordes[b.id]; delete salvo.recordes[b.id]; }
+const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(salvo)); } catch { /* sem armazenamento */ } };
+
+const tela = new Tela($('tela'));
+const idCenario = () => salvo.terror ? 'castelo' : CENARIOS[salvo.cenario] && !CENARIOS[salvo.cenario].terror ? salvo.cenario : 'rua';
+const cenario = () => CENARIOS[idCenario()];
+const chaveRecorde = () => `${salvo.bicho}:${idCenario()}`;
+const vezes = n => '×' + String(n).replace('.', ',');
+const ficha = () => BICHOS.find(b => b.id === salvo.bicho) || BICHOS[0];
+// Bicho com a skin em uso aplicada por cima da ficha original.
+const vestir = (b, skin) => ({ ...b, ...skin, id: b.id, nome: b.nome });
+const bicho = (b = ficha()) => vestir(b, skinsDe(b).find(s => s.id === salvo.skins[b.id]));
+const acessorio = () => ACESSORIOS.find(a => a.id === salvo.usando);
+const roupa = () => ROUPAS.find(r => r.id === salvo.roupa);
+let estado = 'menu', corrida = new Corrida(bicho()), ultimo = 0, sobra = 0, guardados = 0;
+
+const cena = () => ({ cenario: cenario(), menu: ['menu', 'loja', 'ranking'].includes(estado), painel: $(estado)?.offsetTop, acessorio: acessorio(), roupa: roupa() });
+
+const toque = matchMedia('(pointer: coarse)').matches;
+if (toque) $('ajuda').textContent = 'Deslize sem soltar para emendar movimentos. Dois toques usam o poder.';
+// No iPhone vibrate não existe, e o jogo segue igual.
+const TREMIDAS = { batida: 90, fim: [90, 60, 180], poder: 30, quebra: 25, pisada: 40, pronto: [20, 50, 20] };
+const vibrar = tipo => { if (toque && TREMIDAS[tipo]) try { navigator.vibrate?.(TREMIDAS[tipo]); } catch { /* sem vibração */ } };
+
+function mostrar(novo) {
+  estado = novo; gestos.limpar();
+  for (const id of ['menu', 'loja', 'ranking', 'pausa', 'fim']) $(id).hidden = id !== novo;
+  $('placar').hidden = novo !== 'jogando' && novo !== 'pausa';
+  $('poder').hidden = novo !== 'jogando';
+  $('pausar').hidden = novo !== 'jogando';
+  $('ajuda').hidden = novo !== 'jogando' || corrida.dist > 90 || !!salvo.viuAjuda;
+  $('titulo').hidden = novo !== 'menu';
+  $('saldo').hidden = novo !== 'menu' && novo !== 'loja';
+  document.querySelectorAll('.quanto').forEach(e => e.textContent = salvo.petiscos);
+}
+function miniatura(cv, b, a, soCabeca, r) {
+  const c = cv.getContext('2d'), l = cv.width;
+  c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, l, l);
+  c.translate(l / 2, l * (soCabeca ? 1.28 : .95)); c.scale(l / (soCabeca ? 118 : 165), l / (soCabeca ? 118 : 165));
+  desenharBicho(c, b, { rabo: .6 }, true, a, r);
+}
+function escolher(id, reagir) {
+  salvo.bicho = id; salvar();
+  const b = bicho(); corrida = new Corrida(b);
+  $('nome').textContent = b.nome; $('especie').textContent = b.especie; $('frase').textContent = b.frase;
+  $('m-poder').textContent = b.poder.nome; $('m-frase').textContent = b.poder.frase;
+  const barra = (id, v, chave) => { const t = BICHOS.map(b => b[chave]), m = Math.max(...t); $(id).style.width = Math.round(100 - (m - v) / m * 300) + '%'; };
+  barra('b-pulo', b.pulo, 'pulo'); barra('b-vel', b.velocidade, 'velocidade');
+  mostrarRecorde();
+  document.querySelectorAll('#bichos button').forEach(e => e.setAttribute('aria-pressed', e.dataset.id === b.id));
+  if (reagir) { tela.pulinho = 1; Som.ligar(); Som.tocar(b.id); }
+}
+function montarBichos() {
+  $('bichos').innerHTML = BICHOS.map(b => `<button data-id="${b.id}" aria-label="${b.nome}, ${b.especie}"><canvas width="144" height="144"></canvas></button>`).join('');
+  for (const e of $('bichos').children) {
+    miniatura(e.firstChild, bicho(BICHOS.find(b => b.id === e.dataset.id)), null, true);
+    e.onclick = () => escolher(e.dataset.id, true);
+  }
+}
+function mostrarRecorde() {
+  const m = salvo.recordes[chaveRecorde()];
+  $('recorde').textContent = m ? `Recorde aqui: ${m} m` : 'Ainda sem recorde aqui';
+}
+function montarCenarios() {
+  const k = cenario();
+  document.body.classList.toggle('noite', !!k.noite); document.body.classList.toggle('terror', salvo.terror);
+  $('terror').textContent = salvo.terror ? 'Sair do modo terror' : 'Modo terror'; $('terror').setAttribute('aria-pressed', salvo.terror);
+  $('abrir-loja').textContent = salvo.terror ? 'Skins de terror' : 'Loja';
+  $('cenarios').hidden = salvo.terror; $('castelo').hidden = !salvo.terror;
+  $('castelo').textContent = `${k.nome}: ${k.nivel.nome.toLowerCase()}, petiscos ${vezes(k.nivel.bonus)}`;
+  $('cenarios').innerHTML = Object.entries(CENARIOS).filter(e => !e[1].terror).sort((a, b) => a[1].nivel.bonus - b[1].nivel.bonus).map(([id, k]) => `<button data-id="${id}" aria-pressed="${k === cenario()}">${k.nome}<span>${k.nivel.nome}, petiscos&nbsp;${vezes(k.nivel.bonus)}</span></button>`).join('');
+  $('desafio').textContent = cenario().nivel.desafio; mostrarRecorde();
+  verEscolhido();
+  for (const e of $('cenarios').children) e.onclick = () => {
+    salvo.cenario = e.dataset.id; salvar(); montarCenarios(); $('cenarios').querySelector('[aria-pressed=true]').focus({ preventScroll: true });
+  };
+}
+// Em telas estreitas os cenários rolam de lado: deixa o escolhido à vista.
+const verEscolhido = () => aVista($('cenarios'));
+function aVista(l) {
+  const e = l.querySelector('[aria-pressed=true]');
+  if (e) l.scrollLeft = e.offsetLeft - l.offsetLeft - (l.clientWidth - e.offsetWidth) / 2;
+}
+function montarLoja() {
+  const b = ficha();
+  // chave: o que fica guardado em salvo.meus. A skin original é sempre sua.
+  const paraLoja = l => l.map(s => ({
+    chave: `${b.id}:${s.id}`, nome: s.nome, preco: s.preco, ver: [vestir(b, s.id && s), null],
+    usa: (salvo.skins[b.id] || null) === s.id, usar() { salvo.skins[b.id] = s.id; }, fixo: true
+  }));
+  const skins = paraLoja([{ id: null, nome: 'Original', preco: 0 }, ...b.skins]), terror = paraLoja(SKINS_TERROR);
+  $('loja').classList.toggle('assombrada', salvo.terror);
+  $('t-terror').textContent = `Skins de terror de ${b.nome}`;
+  const extras = ACESSORIOS.map(a => ({
+    chave: a.id, nome: a.nome, preco: a.preco, ver: [bicho(), a],
+    usa: salvo.usando === a.id, usar() {
+      salvo.usando = salvo.usando === a.id ? null : a.id;
+      if (salvo.usando && a.cabeca && roupa()?.fechada) salvo.roupa = null; // chapéu não cabe com capacete fechado
+    }
+  }));
+  const roupas = ROUPAS.map(r => ({
+    chave: r.id, nome: r.nome, preco: r.preco, ver: [bicho(), null, false, r],
+    usa: salvo.roupa === r.id, usar() {
+      salvo.roupa = salvo.roupa === r.id ? null : r.id;
+      if (salvo.roupa && r.fechada && acessorio()?.cabeca) salvo.usando = null;
+    }
+  }));
+  $('t-skins').textContent = `Skins de ${b.nome}`;
+  for (const [onde, lista] of [['skins', skins], ['s-terror', terror], ['roupas', roupas], ['itens', extras]]) {
+    $(onde).innerHTML = lista.map(i => {
+      const tem = !i.preco || salvo.meus.includes(i.chave), falta = i.preco - salvo.petiscos;
+      const texto = i.usa ? (i.fixo ? 'Em uso' : 'Tirar') : tem ? 'Usar' : falta > 0 ? `${i.preco} petiscos, faltam ${falta}` : `Trocar por ${i.preco}`;
+      return `<button data-chave="${i.chave}" aria-pressed="${i.usa}" ${!tem && falta > 0 ? 'aria-disabled="true"' : ''}><canvas width="200" height="200"></canvas><b>${i.nome}</b><span>${texto}</span></button>`;
+    }).join('');
+    [...$(onde).children].forEach((e, n) => {
+      const i = lista[n]; miniatura(e.firstChild, ...i.ver);
+      e.onclick = () => {
+        if (i.preco && !salvo.meus.includes(i.chave)) {
+          if (salvo.petiscos < i.preco) return;
+          salvo.petiscos -= i.preco; salvo.meus.push(i.chave); Som.ligar(); Som.tocar('comprar');
+        }
+        i.usar(); salvar(); corrida = new Corrida(bicho()); tela.pulinho = 1;
+        mostrar('loja'); montarLoja(); $(onde).children[n].focus({ preventScroll: true });
+      };
+    });
+  }
+}
+// Ranking: um top 10 por cenário. Sem conexão, mostra os recordes deste aparelho.
+let partida = null, visto = null; // partida: { id (promessa), cenario, bicho }; visto: cenário aberto na tela
+function linhasRanking(lista, ehMinha) {
+  $('r-lista').replaceChildren(...lista.map((l, i) => {
+    const li = document.createElement('li'), cv = document.createElement('canvas'), nome = document.createElement('span'), m = document.createElement('b'), n = document.createElement('i');
+    cv.width = cv.height = 88; miniatura(cv, BICHOS.find(b => b.id === l.bicho) || BICHOS[0], null, true);
+    n.textContent = i + 1; nome.textContent = l.apelido; m.textContent = l.metros + ' m'; li.classList.toggle('eu', ehMinha(l));
+    li.append(n, cv, nome, m); return li;
+  }));
+}
+async function verRanking(id) {
+  visto = id;
+  $('r-cenarios').innerHTML = Object.entries(CENARIOS).sort((a, b) => a[1].nivel.bonus - b[1].nivel.bonus).map(([c, k]) => `<button data-id="${c}" aria-pressed="${c === id}">${k.nome}</button>`).join('');
+  for (const e of $('r-cenarios').children) e.onclick = () => { verRanking(e.dataset.id); $('r-cenarios').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); };
+  aVista($('r-cenarios'));
+  $('r-aviso').textContent = 'Buscando...'; $('r-lista').replaceChildren();
+  let top = null;
+  try { top = await Ranking.top(id); } catch { /* mostra os do aparelho */ }
+  if (visto !== id || estado !== 'ranking') return; // trocou de cenário ou saiu enquanto buscava
+  if (top) {
+    $('r-aviso').textContent = top.length ? '' : 'Ninguém correu aqui ainda. O primeiro lugar está livre!';
+    linhasRanking(top, l => l.apelido === salvo.apelido && l.metros === salvo.enviados[id]);
+  } else {
+    const meus = BICHOS.map(b => ({ apelido: b.nome, bicho: b.id, metros: salvo.recordes[`${b.id}:${id}`] || 0 })).filter(l => l.metros).sort((a, b) => b.metros - a.metros);
+    $('r-aviso').textContent = 'Ranking online fora do ar. ' + (meus.length ? 'Estes são os recordes deste aparelho.' : 'E ainda não há recordes neste aparelho.');
+    linhasRanking(meus, () => false);
+  }
+}
+const abrirRanking = id => { corrida = new Corrida(bicho()); mostrar('ranking'); $('r-voltar').focus({ preventScroll: true }); verRanking(id); };
+// Fim de corrida: se a marca cabe no top 10, pede o apelido.
+async function oferecerRanking(p, metros) {
+  $('f-ranking').hidden = true; $('f-lugar').textContent = ''; $('f-ranking').onsubmit = e => e.preventDefault();
+  const id = await p.id; if (!id) return;
+  let top; try { top = await Ranking.top(p.cenario); } catch { return; }
+  if (partida !== p || estado !== 'fim' || !Ranking.entra(top, metros, salvo.enviados[p.cenario])) return;
+  $('apelido').value = salvo.apelido; $('f-ranking').hidden = false;
+  if (!toque) $('apelido').select(); // no celular o teclado cobriria o resultado
+  $('f-ranking').onsubmit = async e => {
+    e.preventDefault(); if ($('f-enviar').disabled) return;
+    const apelido = $('apelido').value.trim().replace(/\s+/g, ' '); let texto, resolvido = true;
+    $('f-enviar').disabled = true;
+    if (!salvo.jogador) { salvo.jogador = Ranking.novoJogador(); salvar(); }
+    try {
+      const r = await Ranking.enviar(p.cenario, { partida: id, jogador: salvo.jogador, apelido, bicho: p.bicho, metros });
+      salvo.apelido = apelido; salvo.enviados[p.cenario] = r.metros; salvar();
+      texto = `${r.posicao}º lugar em ${CENARIOS[p.cenario].nome}!`;
+      if (partida === p) Som.tocar('comprar');
+    } catch (erro) {
+      resolvido = erro.codigo === 409 || erro.codigo === 422;
+      texto = erro.codigo ? erro.message : 'Sem conexão com o ranking. Tente de novo.';
+    }
+    $('f-enviar').disabled = false;
+    if (partida !== p || estado !== 'fim') return;
+    $('f-ranking').hidden = resolvido; $('f-lugar').textContent = texto;
+    if (resolvido) $('denovo').focus({ preventScroll: true });
+  };
+}
+function comecar() {
+  partida = { id: Ranking.comecar(idCenario()), cenario: idCenario(), bicho: ficha().id };
+  corrida = new Corrida(bicho(), Math.random, cenario().nivel); sobra = 0; guardados = 0; tela.particulas = []; Som.ligar(); Som.tocar('comecar');
+  $('vidas').innerHTML = '<i></i>'.repeat(corrida.vidas);
+  mostrar('jogando'); placar(); document.activeElement?.blur();
+}
+function placar() {
+  $('metros').textContent = Math.floor(corrida.dist) + ' m'; $('pegos').textContent = corrida.ganhos;
+  const p = corrida.bicho.poder, ligado = corrida.tPoder > 0, b = $('poder');
+  b.style.setProperty('--p', (ligado ? corrida.tPoder / p.dura : corrida.energia / p.custo) * 100 + '%');
+  b.classList.toggle('pronto', corrida.podeUsar); b.classList.toggle('ligado', ligado);
+  b.setAttribute('aria-disabled', !corrida.podeUsar);
+  const falta = p.custo - corrida.energia, dica = ligado ? 'Ativo' : corrida.podeUsar ? (toque ? 'Dê 2 toques' : 'Usar (E)') : falta > 0 ? (falta === 1 ? 'Falta 1 petisco' : `Faltam ${falta} petiscos`) : 'Vidas no máximo';
+  if ($('p-dica').textContent !== dica) $('p-dica').textContent = dica;
+  if ($('p-nome').textContent !== p.nome) $('p-nome').textContent = p.nome;
+  if (corrida.dist > 90 && !$('ajuda').hidden) { $('ajuda').hidden = true; salvo.viuAjuda = true; salvar(); }
+  while ($('vidas').children.length < corrida.vidas) $('vidas').append(document.createElement('i'));
+  $('vidas').setAttribute('aria-label', corrida.vidas === 1 ? '1 vida' : `${corrida.vidas} vidas`);
+  [...$('vidas').children].forEach((e, i) => e.classList.toggle('foi', i >= corrida.vidas));
+}
+function terminar() {
+  const m = Math.floor(corrida.dist), antes = salvo.recordes[chaveRecorde()] || 0, bonus = corrida.nivel.bonus;
+  if (m > antes) salvo.recordes[chaveRecorde()] = m; salvar();
+  $('f-metros').textContent = m + ' m';
+  $('f-texto').textContent = m > antes ? (antes ? `Novo recorde! O anterior era ${antes} m.` : `Primeiro recorde em ${cenario().nome}!`) : `Seu recorde com ${bicho().nome} em ${cenario().nome} é ${antes} m.`;
+  $('f-petiscos').textContent = `+${corrida.ganhos} petiscos${bonus > 1 && corrida.petiscos ? ` (${corrida.petiscos} ${vezes(bonus)})` : ''}, ${salvo.petiscos} no total`;
+  mostrar('fim'); $('denovo').focus({ preventScroll: true }); oferecerRanking(partida, m);
+}
+const menu = () => { mostrar('menu'); montarBichos(); montarCenarios(); escolher(salvo.bicho); };
+const pausar = () => { if (estado === 'jogando' && !corrida.fim) { mostrar('pausa'); $('continuar').focus(); } };
+const continuar = () => { sobra = 0; mostrar('jogando'); document.activeElement?.blur(); };
+const som = () => { $('som').textContent = salvo.mudo ? 'Som desligado' : 'Som ligado'; $('som').setAttribute('aria-pressed', !salvo.mudo); Som.mudo = salvo.mudo; };
+
+$('jogar').onclick = $('denovo').onclick = $('recomecar').onclick = comecar;
+$('pausar').onclick = pausar; $('continuar').onclick = continuar; $('sair').onclick = $('trocar').onclick = $('voltar').onclick = menu;
+$('abrir-loja').onclick = $('f-loja').onclick = () => { corrida = new Corrida(bicho()); mostrar('loja'); montarLoja(); $('voltar').focus({ preventScroll: true }); $('loja').scrollTop = 0; };
+$('abrir-ranking').onclick = () => abrirRanking(idCenario()); $('f-ver').onclick = () => abrirRanking(partida.cenario); $('r-voltar').onclick = menu;
+$('terror').onclick = () => {
+  salvo.terror = !salvo.terror; salvar(); montarCenarios(); tela.pulinho = 1; Som.ligar(); Som.tocar(salvo.terror ? 'apagou' : 'pronto');
+  if (salvo.terror) Som.tocar('fantasma');
+};
+$('poder').onclick = () => { if (!deslizou) corrida.acao('poder'); $('poder').blur(); };
+$('som').onclick = () => { salvo.mudo = !salvo.mudo; salvar(); som(); };
+
+const TECLAS = { ArrowLeft: 'esquerda', a: 'esquerda', ArrowRight: 'direita', d: 'direita', ArrowUp: 'pular', w: 'pular', ' ': 'pular', ArrowDown: 'abaixar', s: 'abaixar', e: 'poder', Shift: 'poder', Enter: 'poder' };
+addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, acao = TECLAS[k];
+  if (estado === 'jogando') {
+    if (acao) { e.preventDefault(); if (!e.repeat) corrida.acao(acao); }
+    if (k === 'Escape' || k === 'p') pausar();
+  } else if (estado === 'pausa' && !e.repeat && (k === 'Escape' || k === 'p')) continuar();
+  else if ((estado === 'loja' || estado === 'ranking') && k === 'Escape') menu();
+  else if (estado === 'menu') {
+    if (acao === 'esquerda' || acao === 'direita') {
+      const i = BICHOS.indexOf(ficha()), n = BICHOS.length;
+      escolher(BICHOS[(i + (acao === 'direita' ? 1 : -1) + n) % n].id, true);
+    } else if (!e.repeat && (k === 'Enter' || k === ' ') && !e.target.closest('button')) { e.preventDefault(); comecar(); }
+  }
+});
+// Toque: vale na tela toda, até em cima do botão do poder. As regras ficam em js/gestos.js.
+const gestos = new Gestos();
+let deslizou = false; // evita que um deslize solto em cima do botão conte como clique
+addEventListener('pointerdown', e => {
+  deslizou = false;
+  if (estado === 'jogando' && !e.target.closest?.('#pausar')) gestos.desce(e.pointerId, e.clientX, e.clientY, e.timeStamp);
+});
+addEventListener('pointermove', e => {
+  const a = estado === 'jogando' && gestos.move(e.pointerId, e.clientX, e.clientY, e.timeStamp);
+  if (a) { deslizou = true; corrida.acao(a); }
+});
+addEventListener('pointerup', e => {
+  const a = gestos.sobe(e.pointerId, e.clientX, e.clientY, e.timeStamp);
+  if (a && estado === 'jogando') corrida.acao(a);
+});
+addEventListener('pointercancel', e => gestos.dedos.delete(e.pointerId));
+addEventListener('blur', pausar);
+document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); });
+
+let espera = 0;
+function quadro(agora) {
+  const d = Math.min(.05, (agora - ultimo) / 1000 || 0); ultimo = agora;
+  requestAnimationFrame(quadro); // pede o próximo já aqui: um erro num quadro não para o jogo
+  if (estado === 'jogando') {
+    // Passo fixo: o jogo se comporta igual em qualquer tela.
+    for (sobra += d; sobra >= 1 / 120; sobra -= 1 / 120) corrida.passoDe(1 / 120);
+    for (const e of corrida.eventos.splice(0)) {
+      Som.tocar(e.tipo); vibrar(e.tipo);
+      if (e.tipo === 'chao') tela.soltar('poeira', corrida.x, .05);
+      if (e.tipo === 'petisco') { salvo.petiscos += corrida.ganhos - guardados; guardados = corrida.ganhos; salvar(); }
+      if (e.tipo === 'petisco') tela.soltar('brilho', e.x, e.y + .3);
+      if (e.tipo === 'poder' && corrida.bicho.poder.id === 'urro') Som.tocar('morsa');
+      if (e.tipo === 'poder' && corrida.bicho.poder.id === 'vida') tela.soltar('vida', corrida.x, corrida.y + .7);
+      if (e.tipo === 'quebra') { tela.soltar('estrela', corrida.x, .5); tela.tremor = .5; }
+      if (e.tipo === 'pisada') tela.tremor = Math.max(tela.tremor, .6);
+      if (e.tipo === 'batida') { tela.soltar('estrela', corrida.x, .7); tela.tremor = 1; }
+      if (e.tipo === 'fim') espera = 1.1;
+    }
+    placar();
+    if (corrida.fim && (espera -= d) <= 0) terminar();
+  }
+  if (estado !== 'pausa') tela.desenhar(corrida, d, cena());
+}
+new ResizeObserver(() => { tela.ajustar(); tela.desenhar(corrida, 0, cena()); }).observe($('tela'));
+tela.ajustar(); som(); menu(); requestAnimationFrame(quadro);
+}

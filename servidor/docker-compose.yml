@@ -1,0 +1,42 @@
+name: patas
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-patas}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+      POSTGRES_DB: ${POSTGRES_DB:-patas}
+    # Sem porta publicada: só a API chega no banco.
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-patas} -d ${POSTGRES_DB:-patas}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: .
+    restart: unless-stopped
+    # Só esta máquina alcança a porta; quem atende a internet, com HTTPS, é o proxy (Traefik, nginx...).
+    ports:
+      - "${API_BIND:-127.0.0.1}:${API_PORT:-6700}:8080"
+    environment:
+      ConnectionStrings__DefaultConnection: >-
+        Host=postgres;Database=${POSTGRES_DB:-patas};Username=${POSTGRES_USER:-patas};Password=${POSTGRES_PASSWORD}
+      Cors__Origens: ${CORS_ORIGENS:-https://patas.georgel.ca,https://patas.surge.sh}
+      LimitePorMinuto: ${LIMITE_POR_MINUTO:-120}
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres:
