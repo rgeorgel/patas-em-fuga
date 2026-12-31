@@ -1,4 +1,5 @@
-# Produção: só a API. Para rodar aqui, com um Postgres junto, use docker-compose-local.yml.
+# Produção: o jogo e a API; o Postgres roda à parte. Para rodar a API aqui, com um Postgres junto,
+# use docker-compose-local.yml.
 name: patas
 
 services:
@@ -19,3 +20,18 @@ services:
       timeout: 5s
       retries: 3
       start_period: 20s
+
+  # O jogo em si: arquivos estáticos na porta 80.
+  jogo:
+    build:
+      context: ..
+      dockerfile: servidor/jogo.Dockerfile
+    restart: unless-stopped
+    expose:
+      - "80"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 5s

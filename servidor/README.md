@@ -16,12 +16,15 @@ O banco fica no volume `patas_postgres`; `down` não o apaga, `down -v` apaga.
 
 ## Colocar no ar (Coolify)
 
-O `docker-compose.yml` tem só a API; o Postgres (13 ou mais novo) é um recurso separado. As tabelas são criadas sozinhas.
+O `docker-compose.yml` tem a API e o jogo; o Postgres (13 ou mais novo) é um recurso separado. As tabelas são criadas sozinhas.
 
 1. Crie o recurso pelo repositório, com Build Pack **Docker Compose** e Base Directory `/servidor`.
 2. Ligue **Connect To Predefined Network**, para a API alcançar o banco pela rede interna.
 3. Em `DB_CONNECTION_STRING`, ponha a URL **interna** do Postgres.
 4. No serviço `api`, ponha o domínio `https://api-patas.georgel.ca:8080` (8080 é a porta do contêiner).
+5. No serviço `jogo`, ponha o domínio `https://patas.georgel.ca:80`.
+
+Cada push na `main` atualiza os dois.
 
 `CORS_ORIGENS` lista os endereços de onde o jogo é aberto. O endereço da API fica em `RANKING_NO_AR`, no `js/ranking.js`.
 
