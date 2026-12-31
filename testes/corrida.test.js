@@ -114,3 +114,14 @@ test('roupas e acessórios vestem todo bicho e toda skin, de frente e de costas'
     desenharBicho(c, { ...b, ...s, id: b.id }, { rabo: .5, passo: 1, correndo: !frente, noAr: !frente }, frente, a, r);
   }
 });
+test('corrida guardada volta igual e segue do mesmo ponto', () => {
+  for (const [id, k] of Object.entries(CENARIOS)) {
+    const j = jogar(GATO, 7919, 900, true, k.nivel), g = JSON.parse(JSON.stringify(j.guardar())), v = Corrida.retomar(GATO, k.nivel, g);
+    assert.deepEqual(v.guardar(), j.guardar(), id); assert.equal(v.ganhos, j.ganhos);
+    j.sorteio = sorteio(9); v.sorteio = sorteio(9); // daqui em diante, o mesmo acaso para os dois
+    for (let i = 0; i < 600; i++) { j.passoDe(1 / 120); v.passoDe(1 / 120); }
+    assert.deepEqual(v.guardar(), j.guardar(), id);
+  }
+  const fim = new Corrida(GATO); fim.vidas = 0; fim.fim = true;
+  for (const ruim of [null, {}, { itens: [] }, fim.guardar()]) assert.equal(Corrida.retomar(GATO, CENARIOS.rua.nivel, ruim), null);
+});

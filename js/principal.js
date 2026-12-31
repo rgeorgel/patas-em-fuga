@@ -33,8 +33,28 @@ if (toque) $('ajuda').textContent = 'Deslize sem soltar para emendar movimentos.
 const TREMIDAS = { batida: 90, fim: [90, 60, 180], poder: 30, quebra: 25, pisada: 40, pronto: [20, 50, 20] };
 const vibrar = tipo => { if (toque && TREMIDAS[tipo]) try { navigator.vibrate?.(TREMIDAS[tipo]); } catch { /* sem vibração */ } };
 
+// A corrida em andamento também fica no aparelho: se o aplicativo fechar, ela volta pausada.
+const CHAVE_CORRIDA = CHAVE + ':corrida';
+const esquecerCorrida = () => { try { localStorage.removeItem(CHAVE_CORRIDA); } catch { /* sem armazenamento */ } };
+function guardarCorrida() {
+  if (!partida || corrida.fim) return;
+  try { localStorage.setItem(CHAVE_CORRIDA, JSON.stringify({ bicho: partida.bicho, cenario: partida.cenario, partida: partida.numero, bonus: corrida.nivel.bonus, corrida: corrida.guardar() })); } catch { /* sem armazenamento */ }
+}
+function lerCorrida() {
+  try { const g = JSON.parse(localStorage.getItem(CHAVE_CORRIDA)); return g && CENARIOS[g.cenario] && BICHOS.some(b => b.id === g.bicho) ? g : null; } catch { return null; }
+}
+function retomarCorrida(g) {
+  salvo.bicho = g.bicho; salvo.terror = !!CENARIOS[g.cenario].terror; if (!salvo.terror) salvo.cenario = g.cenario;
+  montarCenarios(); escolher(g.bicho);
+  const volta = Corrida.retomar(bicho(), { ...cenario().nivel, bonus: g.bonus }, g.corrida); if (!volta) return;
+  partida = { id: Promise.resolve(g.partida), numero: g.partida, cenario: g.cenario, bicho: g.bicho };
+  corrida = volta; sobra = 0; guardados = corrida.ganhos; mostrarVidas(); placar();
+  tela.perto = tela.giro = 0; // câmera já atrás do bicho, sem a virada do menu
+  guardarCorrida(); mostrar('pausa'); $('continuar').focus({ preventScroll: true });
+}
+
 function mostrar(novo) {
-  estado = novo; gestos.limpar();
+  estado = novo; gestos.limpar(); if (novo !== 'menu') Nativo.vigiar();
   for (const id of [...NO_MENU, 'pausa', 'fim']) $(id).hidden = id !== novo;
   $('placar').hidden = novo !== 'jogando' && novo !== 'pausa';
   $('poder').hidden = novo !== 'jogando';
@@ -350,11 +370,13 @@ $('c-f-excluir').onsubmit = async e => {
 $('c-voltar').onclick = () => { $('c-form').reset(); menu(); }; addEventListener('online', sincronizar);
 
 function comecar() {
-  partida = { id: Ranking.comecar(idCenario()), cenario: idCenario(), bicho: ficha().id };
+  const p = partida = { id: Ranking.comecar(idCenario()), cenario: idCenario(), bicho: ficha().id };
+  p.id.then(n => { p.numero = n; });
   corrida = new Corrida(bicho(), Math.random, Compras.dobro(salvo) ? { ...cenario().nivel, bonus: cenario().nivel.bonus * 2 } : cenario().nivel); sobra = 0; guardados = 0; tela.particulas = []; Som.ligar(); Som.tocar('comecar');
-  $('vidas').innerHTML = '<i></i>'.repeat(corrida.vidas);
+  mostrarVidas(); guardarCorrida();
   mostrar('jogando'); placar(); document.activeElement?.blur();
 }
+const mostrarVidas = () => { $('vidas').innerHTML = '<i></i>'.repeat(Math.max(REGRAS.vidas, corrida.vidas)); };
 function placar() {
   $('metros').textContent = Math.floor(corrida.dist) + ' m'; $('pegos').textContent = corrida.ganhos;
   const p = corrida.bicho.poder, ligado = corrida.tPoder > 0, b = $('poder');
@@ -369,17 +391,22 @@ function placar() {
   $('vidas').setAttribute('aria-label', corrida.vidas === 1 ? '1 vida' : `${corrida.vidas} vidas`);
   [...$('vidas').children].forEach((e, i) => e.classList.toggle('foi', i >= corrida.vidas));
 }
+// Na última batida, antes da tela de fim: fechar o aplicativo nesse instante não perde o recorde nem devolve a vida.
+let recordeAntes = 0;
+function registrarFim() {
+  const m = Math.floor(corrida.dist); recordeAntes = salvo.recordes[chaveRecorde()] || 0;
+  if (m > recordeAntes) salvo.recordes[chaveRecorde()] = m; salvar(); esquecerCorrida();
+}
 function terminar() {
-  const m = Math.floor(corrida.dist), antes = salvo.recordes[chaveRecorde()] || 0, bonus = corrida.nivel.bonus;
-  if (m > antes) salvo.recordes[chaveRecorde()] = m; salvar();
+  const m = Math.floor(corrida.dist), antes = recordeAntes, bonus = corrida.nivel.bonus;
   $('f-metros').textContent = m + ' m';
   $('f-texto').textContent = m > antes ? (antes ? `Novo recorde! O anterior era ${antes} m.` : `Primeiro recorde em ${cenario().nome}!`) : `Seu recorde com ${bicho().nome} em ${cenario().nome} é ${antes} m.`;
   $('f-petiscos').textContent = `+${corrida.ganhos} petiscos${bonus > 1 && corrida.petiscos ? ` (${corrida.petiscos} ${vezes(bonus)})` : ''}, ${Conta.saldo(salvo)} no total`;
   mostrar('fim'); $('denovo').focus({ preventScroll: true }); oferecerRanking(partida, m); sincronizar();
 }
-const menu = () => { mostrar('menu'); montarBichos(); montarCenarios(); escolher(salvo.bicho); };
-const pausar = () => { if (estado === 'jogando' && !corrida.fim) { mostrar('pausa'); $('continuar').focus(); } };
-const continuar = () => { sobra = 0; mostrar('jogando'); document.activeElement?.blur(); };
+const menu = () => { esquecerCorrida(); mostrar('menu'); montarBichos(); montarCenarios(); escolher(salvo.bicho); };
+const pausar = () => { if (estado === 'jogando' && !corrida.fim) { guardarCorrida(); mostrar('pausa'); $('continuar').focus(); } };
+const continuar = () => { sobra = 0; Som.ligar(); mostrar('jogando'); document.activeElement?.blur(); };
 const som = () => { $('som').textContent = salvo.mudo ? 'Som desligado' : 'Som ligado'; $('som').setAttribute('aria-pressed', !salvo.mudo); Som.mudo = salvo.mudo; };
 
 $('jogar').onclick = $('denovo').onclick = $('recomecar').onclick = comecar;
@@ -400,6 +427,7 @@ $('som').onclick = () => { salvo.mudo = !salvo.mudo; salvar(); som(); };
 function voltar() {
   if (estado === 'menu') return false;
   if (estado === 'jogando') pausar();
+  else if (estado === 'pausa') return true; // outro gesto sem querer não pode jogar a corrida fora
   else if (estado === 'adulto') aoDesistir();
   else if (!$('c-voltar').disabled) { $('c-form').reset(); menu(); }
   return true;
@@ -437,10 +465,11 @@ addEventListener('pointerup', e => {
   if (a && estado === 'jogando') corrida.acao(a);
 });
 addEventListener('pointercancel', e => gestos.dedos.delete(e.pointerId));
-addEventListener('blur', pausar);
+addEventListener('click', () => { if (estado !== 'menu') Nativo.vigiar(); });
+addEventListener('blur', pausar); addEventListener('pagehide', pausar);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); });
 
-let espera = 0;
+let espera = 0, desdeGuardar = 0;
 function quadro(agora) {
   const d = Math.min(.05, (agora - ultimo) / 1000 || 0); ultimo = agora;
   requestAnimationFrame(quadro); // pede o próximo já aqui: um erro num quadro não para o jogo
@@ -457,15 +486,18 @@ function quadro(agora) {
       if (e.tipo === 'quebra') { tela.soltar('estrela', corrida.x, .5); tela.tremor = .5; }
       if (e.tipo === 'pisada') tela.tremor = Math.max(tela.tremor, .6);
       if (e.tipo === 'batida') { tela.soltar('estrela', corrida.x, .7); tela.tremor = 1; }
-      if (e.tipo === 'fim') espera = 1.1;
+      if (e.tipo === 'fim') { espera = 1.1; registrarFim(); }
     }
     placar();
+    if ((desdeGuardar += d) >= 1) { desdeGuardar = 0; guardarCorrida(); } // para quando o aparelho fecha sem avisar
     if (corrida.fim && (espera -= d) <= 0) terminar();
   }
   if (estado !== 'pausa') tela.desenhar(corrida, d, cena());
 }
 new ResizeObserver(() => { tela.ajustar(); tela.desenhar(corrida, 0, cena()); }).observe($('tela'));
-tela.ajustar(); som(); menu(); sincronizar().then(conferirCompras);
+tela.ajustar(); som();
+const interrompida = lerCorrida(); menu(); if (interrompida) retomarCorrida(interrompida);
+sincronizar().then(conferirCompras);
 Compras.loja?.addListener('transactionUpdated', conferirCompras); // pagamento pendente aprovado, por exemplo
 Compras.buscarPrecos().then(() => { if (estado === 'loja') montarLoja(); }, () => { /* loja fora do ar: os pacotes não aparecem */ }); requestAnimationFrame(quadro);
 }

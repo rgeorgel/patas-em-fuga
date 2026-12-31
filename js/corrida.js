@@ -51,6 +51,12 @@ class Corrida {
     });
     while (this.proxima < REGRAS.visao) this.novaLinha();
   }
+  // Cópia da corrida em dados simples, para continuar depois de o aplicativo fechar. Bicho e nível são dados de novo na volta.
+  guardar() { const { bicho, sorteio, nivel, eventos, ...dados } = this; return JSON.parse(JSON.stringify(dados)); }
+  static retomar(bicho, nivel, dados) {
+    if (!Array.isArray(dados?.itens) || !(dados.dist >= 0) || !(dados.vidas > 0) || dados.fim) return null;
+    return Object.assign(new Corrida(bicho, Math.random, nivel), dados, { eventos: [] });
+  }
   // Sobe 1 a cada REGRAS.aceleracao metros até a máxima; depois continua subindo devagar até o limite.
   get cruzeiro() {
     const v = REGRAS.inicial + this.dist / REGRAS.aceleracao, m = REGRAS.maxima;
