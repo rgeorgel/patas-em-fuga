@@ -21,7 +21,7 @@
 >
 > Todas as skins do jogo podem ser ganhas jogando, menos a Ouro, que é um agradecimento a quem apoia. Os pacotes pagos são opcionais, mostram exatamente o que vem dentro e são pagos uma vez só.
 
-**Categoria:** Jogos > Arcade. **Email de contato:** jogo@georgel.ca
+**Categoria:** Jogos > Arcade. **Email de contato:** rickygeorgel@gmail.com
 
 ## Imagens
 
