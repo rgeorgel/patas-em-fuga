@@ -1,10 +1,10 @@
 // Peças comuns dos testes: fichas de verdade e um jogador automático.
 const test = require('node:test'), assert = require('node:assert');
-const { Corrida, REGRAS, PODERES, MONSTROS } = require('../js/corrida.js');
+const { Corrida, REGRAS, PODERES, MONSTROS, BONUS, COMBO, CHEFE } = require('../js/corrida.js');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 // Lê as fichas de verdade: todo bicho novo entra nos testes sozinho.
 const ler = f => fs.readFileSync(path.join(__dirname, '../js', f), 'utf8');
-const { ACESSORIOS, ROUPAS, desenharBicho, skinsDe, CENARIOS, BICHOS, ORELHAS, RABOS, MARCAS, PETISCOS } = vm.runInNewContext(ler('desenho.js') + ler('bichos.js') + ler('cenarios.js') + ';({ ACESSORIOS, ROUPAS, desenharBicho, skinsDe, CENARIOS, BICHOS, ORELHAS, RABOS, MARCAS, PETISCOS })');
+const { ACESSORIOS, ROUPAS, desenharBicho, skinsDe, CENARIOS, BICHOS, ORELHAS, RABOS, MARCAS, PETISCOS } = vm.runInNewContext(ler('desenho.js') + ler('bichos.js') + ler('cenarios.js') + ler('chefes.js') + ';({ ACESSORIOS, ROUPAS, desenharBicho, skinsDe, CENARIOS, BICHOS, ORELHAS, RABOS, MARCAS, PETISCOS })');
 const GATO = BICHOS[0];
 const sorteio = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
@@ -12,7 +12,7 @@ const sorteio = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 function jogar(bicho, semente, metros, comPoder, nivel) {
   const j = new Corrida(bicho, sorteio(semente), nivel);
   for (let i = 0; i < 1e6 && j.dist < metros && !j.fim; i++) {
-    const obs = i % 12 ? [] : j.itens.filter(o => o.tipo !== 'petisco' && !o.voa && o.z > -(o.comp / 2 || .34)).sort((a, b) => a.z - b.z);
+    const obs = i % 12 ? [] : j.itens.filter(o => !['petisco', 'bonus'].includes(o.tipo) && !o.voa && o.z > -(o.comp / 2 || .34)).sort((a, b) => a.z - b.z);
     if (obs.length) {
       const especial = ['buraco', 'rolar'].includes(obs[0].tipo), borda = obs[0].z - (obs[0].comp || 0) / 2, v = j.velocidade;
       const linha = obs.filter(o => o.z - obs[0].z < 1), em = p => linha.find(o => o.pista === p)?.tipo;
@@ -32,6 +32,7 @@ function jogar(bicho, semente, metros, comPoder, nivel) {
       }
     }
     if (comPoder && j.podeUsar) { j.acao('poder'); j.usos = (j.usos || 0) + 1; }
+    j.escudo = false; // o escudo esconderia um percurso sem saída
     j.passoDe(1 / 120); j.eventos.length = 0;
   }
   return j;
@@ -58,7 +59,7 @@ function percursos(id, parte) {
     }
   });
 }
-module.exports = { test, assert, Corrida, REGRAS, PODERES, MONSTROS, skinsDe, CENARIOS, BICHOS, ORELHAS, RABOS, MARCAS, PETISCOS, GATO, sorteio, jogar, percursos, livres };
+module.exports = { test, assert, Corrida, REGRAS, PODERES, MONSTROS, BONUS, COMBO, CHEFE, skinsDe, CENARIOS, BICHOS, ORELHAS, RABOS, MARCAS, PETISCOS, GATO, sorteio, jogar, percursos, livres };
 
 // Desenha uma corrida inteira num canvas falso, tão exigente quanto o do navegador.
 function telaFalsa() {
@@ -77,7 +78,7 @@ function telaFalsa() {
   return { getContext: () => c };
 }
 function desenhos(id, parte) { // parte 0: computador, parte 1: celular em pé
-  const { Tela } = vm.runInNewContext(['desenho.js', 'bichos.js', 'cenarios.js', 'corrida.js', 'tela.js'].map(ler).join('\n') + ';({ Tela })', { matchMedia: () => ({ matches: false }), Math });
+  const { Tela } = vm.runInNewContext(['desenho.js', 'bichos.js', 'cenarios.js', 'chefes.js', 'corrida.js', 'tela.js'].map(ler).join('\n') + ';({ Tela })', { matchMedia: () => ({ matches: false }), Math });
   const k = CENARIOS[id];
   for (const b of BICHOS) for (const [w, h] of [[[1200, 900], [390, 844]][parte]])
     test(`${k.nome}: desenha ${b.id} em ${w}x${h}, no menu e batendo até o fim`, () => {

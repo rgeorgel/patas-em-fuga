@@ -3,6 +3,7 @@
   Em nivel fica a dificuldade: tempo = segundos entre linhas [no começo, no limite], bonus = quanto
   vale cada petisco, buracos e rolantes = chance de a linha ser esse desafio (0 a 1).
   Tipos de obstáculo: pular (baixo), abaixar (vão livre embaixo) e desviar (alto).
+  Todo cenário também precisa de um chefe, em js/chefes.js.
 */
 const CENARIOS = {
   rua: {

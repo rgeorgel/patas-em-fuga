@@ -93,6 +93,12 @@ function estrela(c, x, y, r) {
   const p = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, m = i % 2 ? r * .45 : r; p.push(x + Math.cos(a) * m, y + Math.sin(a) * m); }
   forma(c, '#ffe45c', poligono(...p));
 }
+// Itens da pista (as regras ficam em BONUS, no js/corrida.js). Centro em 0, 0.
+const DESENHO_BONUS = {
+  escudo(c) { forma(c, '#3d9be0', c => { c.moveTo(0, -23); c.quadraticCurveTo(12, -15, 22, -16); c.bezierCurveTo(23, 6, 14, 18, 0, 25); c.bezierCurveTo(-14, 18, -23, 6, -22, -16); c.quadraticCurveTo(-12, -15, 0, -23); }, true); membro(c, '#fff', 6, -9, 0, -2, 8); membro(c, '#fff', 6, -2, 8, 10, -7); },
+  dobro(c) { forma(c, '#ffb52e', elipse(0, 0, 24), true); forma(c, '#ffe45c', elipse(0, 0, 18)); membro(c, TINTA, 5, -13, -4, -4, 6); membro(c, TINTA, 5, -4, -4, -13, 6); c.lineJoin = 'round'; c.beginPath(); c.moveTo(3, -5); c.quadraticCurveTo(8, -13, 12, -5); c.lineTo(3, 8); c.lineTo(13, 8); c.stroke(); },
+  ima(c) { c.save(); c.rotate(.35); c.lineCap = 'butt'; c.lineWidth = 13; for (const [k, a, b] of [['#e5383b', 22, 6], ['#fff', 22, 14]]) { c.strokeStyle = k; c.beginPath(); if (k === '#fff') for (const s of [-1, 1]) { c.moveTo(s * 14, a); c.lineTo(s * 14, b); } else { c.moveTo(-14, a); c.lineTo(-14, -4); c.arc(0, -4, 14, Math.PI, 0); c.lineTo(14, a); } c.stroke(); } c.restore(); }
+};
 const PETISCOS = {
   peixe(c) {
     forma(c, '#ffd23f', poligono(-10, 0, -27, -12, -27, 12));

@@ -19,6 +19,11 @@
 <button id="pausar" class="ficha" hidden>Pausar</button>
 
 <button id="poder" class="poder" hidden><b id="p-nome"></b><span id="p-dica"></span></button>
+<div id="ativos" hidden>
+  <div class="ficha" id="a-escudo">Escudo</div><div class="ficha tempo" id="a-dobro">Petiscos em dobro</div><div class="ficha tempo" id="a-ima">Ímã</div>
+  <div class="ficha tempo" id="a-combo"></div>
+</div>
+<div id="chefe" class="ficha tempo" role="status" hidden></div>
 <p id="ajuda" class="ficha" hidden>Setas ou deslize o dedo para correr. Petiscos carregam o poder.</p>
 
 <p id="cumprida" class="ficha" role="status"></p>
@@ -116,7 +121,7 @@
 </section>
 
 <section id="fim" class="painel" hidden>
-  <div role="status"><h2 id="f-metros"></h2><p id="f-texto"></p><p id="f-petiscos"></p><p id="f-missoes"></p></div>
+  <div role="status"><h2 id="f-metros"></h2><p id="f-texto"></p><p id="f-petiscos"></p><p id="f-feitos"></p><p id="f-missoes"></p></div>
   <form id="f-ranking" hidden>
     <label for="apelido">Você entrou no top 10! Escolha um apelido:</label>
     <div><input id="apelido" minlength="2" maxlength="12" required autocomplete="off" spellcheck="false"><button id="f-enviar">Entrar no ranking</button></div>
@@ -126,6 +131,6 @@
   <div class="acoes"><button id="denovo" class="forte">Jogar de novo</button><button id="trocar">Trocar de bicho</button><button id="f-loja">Loja</button><button id="f-ver">Ranking</button></div>
 </section>
 
-<script src="js/nativo.js"></script><script src="js/desenho.js"></script><script src="js/bichos.js"></script><script src="js/cenarios.js"></script>
+<script src="js/nativo.js"></script><script src="js/desenho.js"></script><script src="js/bichos.js"></script><script src="js/cenarios.js"></script><script src="js/chefes.js"></script>
 <script src="js/corrida.js"></script><script src="js/tela.js"></script><script src="js/som.js"></script><script src="js/gestos.js"></script><script src="js/ranking.js"></script><script src="js/conta.js"></script><script src="js/compras.js"></script><script src="js/missoes.js"></script><script src="js/instalar.js"></script><script src="js/principal.js"></script>
 </body></html>

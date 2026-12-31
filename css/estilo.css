@@ -63,6 +63,12 @@ input { font: inherit; font-weight: 800; flex: 1 1 150px; min-height: 48px; padd
 #m-lista .andamento { height: 12px; border-radius: 9px; background: var(--papel); overflow: hidden } #m-lista .andamento i { display: block; height: 100%; border-radius: 9px; background: #12a594 }
 #m-lista .cumprida { background: var(--bola) } .terror #m-lista .cumprida { color: #14102a }
 #cumprida { position: fixed; left: 50%; top: calc(128px + var(--cima)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); border-radius: 18px; margin: 0; text-align: center; pointer-events: none; background: #dcf045; color: #1f1838 } #ajuda:has(+ #cumprida:not(:empty)) { visibility: hidden } #cumprida:empty, #f-missoes:empty { display: none } #f-missoes { font-weight: 800 }
+@media (pointer: coarse), (max-height: 520px) { #ativos .ficha { min-height: 32px; padding: 4px 12px; font-size: 14px } }
+#ativos { position: fixed; left: calc(16px + var(--esq)); bottom: calc(20px + var(--baixo)); display: grid; justify-items: start; row-gap: 6px; pointer-events: none; font-variant-numeric: tabular-nums }
+.tempo { background: linear-gradient(90deg, #7b4bd6 var(--p, 0%), var(--tinta) var(--p, 0%)) } #a-escudo { background: #1c6ea8 }
+#a-combo.nivel { background: linear-gradient(90deg, #b3246a var(--p, 0%), var(--tinta) var(--p, 0%)) }
+#chefe { position: fixed; left: 50%; top: calc(128px + var(--cima)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); justify-content: center; pointer-events: none; font: 400 20px "Lilita One", sans-serif; background: linear-gradient(90deg, #b3202a var(--p, 100%), var(--tinta) var(--p, 100%)) }
+#chefe:not([hidden]) ~ #cumprida { top: calc(180px + var(--cima)) } #f-feitos:empty { display: none }
 .noite h1 { color: #fff }
 #cenarios { grid-column: 1 / -1; display: flex; gap: 8px } #cenarios button { flex: 1; padding: 8px 6px; line-height: 1.15 }
 #cenarios span { display: block; font-size: 13px; font-weight: 600 } #desafio { grid-column: 1 / -1; text-align: center; font-size: 15px }
@@ -89,5 +95,5 @@ input { font: inherit; font-weight: 800; flex: 1 1 150px; min-height: 48px; padd
 }
 @media (max-width: 700px) { .dica { display: none } p { font-size: 15px } #castelo, #cenarios, #desafio { order: 1 } #cenarios { overflow-x: auto; min-width: 0; scrollbar-width: none } #cenarios button { flex: 0 0 39% } #menu .acoes { order: 2 } #frase { display: none } .forte { min-height: 54px } }
 @media (max-height: 520px) and (min-width: 701px) { #menu { column-gap: 14px } #menu .acoes { max-width: 236px; gap: 6px } #menu .acoes button:not(.forte) { padding: 4px 6px; font-size: 15px } #cenarios { overflow-x: auto; min-width: 0; scrollbar-width: none } #cenarios button { flex: 0 0 25% } #bichos { max-width: 240px; gap: 8px } #bichos button { width: 54px; height: 54px; border-radius: 14px } }
-@media (max-height: 520px) { #conta { max-height: calc(100% - 16px - var(--cima) - var(--baixo)) } h1, .dica, #frase, #recorde, #desafio { display: none } :is(#ajuda, #cumprida) { top: calc(72px + var(--cima)) } .painel { padding: 10px 14px; bottom: calc(8px + var(--baixo)) } }
+@media (max-height: 520px) { #conta { max-height: calc(100% - 16px - var(--cima) - var(--baixo)) } h1, .dica, #frase, #recorde, #desafio { display: none } :is(#ajuda, #cumprida, #chefe) { top: calc(72px + var(--cima)) } #chefe:not([hidden]) ~ #cumprida { top: calc(124px + var(--cima)) } .painel { padding: 10px 14px; bottom: calc(8px + var(--baixo)) } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }

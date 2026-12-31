@@ -101,7 +101,7 @@ test('cada cenário só solta obstáculos que ele sabe desenhar', () => {
   for (const [id, k] of Object.entries(CENARIOS)) {
     const j = new Corrida(GATO, sorteio(11), k.nivel), tipos = new Set();
     for (let i = 0; i < 3000; i++) { j.novaLinha(); for (const o of j.itens.splice(0)) tipos.add(o.tipo); }
-    for (const t of tipos) assert.ok(['petisco', 'buraco'].includes(t) || k.obstaculos[t], `${id} soltou ${t}`);
+    for (const t of tipos) assert.ok(['petisco', 'buraco', 'bonus'].includes(t) || k.obstaculos[t], `${id} soltou ${t}`);
     assert.deepEqual(Object.keys(MONSTROS).filter(t => tipos.has(t)).sort(), [...(k.nivel.tipos || [])].sort(), id);
   }
 });

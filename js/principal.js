@@ -30,7 +30,7 @@ const cena = () => ({ cenario: cenario(), menu: NO_MENU.includes(estado), painel
 const toque = matchMedia('(pointer: coarse)').matches;
 if (toque) $('ajuda').textContent = 'Deslize sem soltar para emendar movimentos. Dois toques usam o poder.';
 // No iPhone vibrate não existe, e o jogo segue igual.
-const TREMIDAS = { batida: 90, fim: [90, 60, 180], poder: 30, quebra: 25, pisada: 40, pronto: [20, 50, 20] };
+const TREMIDAS = { batida: 90, fim: [90, 60, 180], poder: 30, quebra: 25, pisada: 40, escudo: 60, chefe: [60, 60, 60],  pronto: [20, 50, 20] };
 const vibrar = tipo => { if (toque && TREMIDAS[tipo]) try { navigator.vibrate?.(TREMIDAS[tipo]); } catch { /* sem vibração */ } };
 
 // A corrida em andamento também fica no aparelho: se o aplicativo fechar, ela volta pausada.
@@ -57,7 +57,7 @@ function mostrar(novo) {
   estado = novo; gestos.limpar(); if (novo !== 'menu') Nativo.vigiar();
   for (const id of [...NO_MENU, 'pausa', 'fim']) $(id).hidden = id !== novo;
   $('placar').hidden = novo !== 'jogando' && novo !== 'pausa';
-  $('poder').hidden = novo !== 'jogando'; if (novo !== 'jogando') $('cumprida').textContent = '';
+  $('poder').hidden = $('ativos').hidden = novo !== 'jogando'; if (novo !== 'jogando') $('chefe').hidden = true; if (novo !== 'jogando') $('cumprida').textContent = '';
   $('pausar').hidden = novo !== 'jogando';
   $('ajuda').hidden = novo !== 'jogando' || corrida.dist > 90 || !!salvo.viuAjuda;
   $('titulo').hidden = novo !== 'menu'; $('instalar').hidden = novo !== 'menu' || !Instalar.pode;
@@ -207,8 +207,9 @@ function contarMissoes() {
   if (!novas.length) return;
   cumpridas.push(...novas); salvar(); Som.tocar('comprar');
   $('cumprida').textContent = novas.map(m => `Missão cumprida! +${m.premio} petiscos`).join(' ');
-  clearTimeout(tCumprida); tCumprida = setTimeout(() => { $('cumprida').textContent = ''; }, 3500);
+  apagarAviso();
 }
+const apagarAviso = () => { clearTimeout(tCumprida); tCumprida = setTimeout(() => { $('cumprida').textContent = ''; }, 3500); };
 function abrirMissoes() {
   Missoes.renovar(salvo); corrida = new Corrida(bicho()); mostrar('missoes');
   $('m-lista').innerHTML = Missoes.ver(salvo).map(m => `<li class="${m.cumprida ? 'cumprida' : ''}"><b>${Missoes.texto(m)}</b><span class="premio">+${m.premio} petiscos</span>` +
@@ -399,7 +400,19 @@ function comecar() {
   mostrar('jogando'); placar(); document.activeElement?.blur();
 }
 const mostrarVidas = () => { $('vidas').innerHTML = '<i></i>'.repeat(Math.max(REGRAS.vidas, corrida.vidas)); };
+// Itens ligados, combo e chefe. A barra de fundo mostra o tempo que falta.
+function mostrarAtivos() {
+  const barra = (id, parte, texto) => {
+    const e = $(id); e.hidden = !parte; if (!parte) return;
+    e.style.setProperty('--p', Math.round(parte * 100) + '%'); if (texto && e.textContent !== texto) e.textContent = texto;
+  };
+  const j = corrida, k = j.chefe, m = j.multiplicador;
+  $('a-escudo').hidden = !j.escudo; barra('a-dobro', j.tDobro / BONUS.dobro.dura); barra('a-ima', j.tIma / BONUS.ima.dura);
+  barra('a-combo', j.combo >= 10 && j.tCombo / COMBO.dura, `Combo ${j.combo}${m > 1 ? ' ' + vezes(m) : ''}`); $('a-combo').classList.toggle('nivel', m > 1);
+  barra('chefe', k && k.fase !== 'sai' && !j.fim && 1 - k.onda / k.ondas, cenario().chefe.nome);
+}
 function placar() {
+  mostrarAtivos();
   $('metros').textContent = Math.floor(corrida.dist) + ' m'; $('pegos').textContent = corrida.ganhos;
   const p = corrida.bicho.poder, ligado = corrida.tPoder > 0, b = $('poder');
   b.style.setProperty('--p', (ligado ? corrida.tPoder / p.dura : corrida.energia / p.custo) * 100 + '%');
@@ -423,7 +436,9 @@ function terminar() {
   const m = Math.floor(corrida.dist), antes = recordeAntes, bonus = corrida.nivel.bonus;
   $('f-metros').textContent = m + ' m';
   $('f-texto').textContent = m > antes ? (antes ? `Novo recorde! O anterior era ${antes} m.` : `Primeiro recorde em ${cenario().nome}!`) : `Seu recorde com ${bicho().nome} em ${cenario().nome} é ${antes} m.`;
-  $('f-petiscos').textContent = `+${corrida.ganhos} petiscos${bonus > 1 && corrida.petiscos ? ` (${corrida.petiscos} ${vezes(bonus)})` : ''}, ${Conta.saldo(salvo)} no total`;
+  const { petiscos, extra } = corrida;
+  $('f-petiscos').textContent = `+${corrida.ganhos} petiscos${extra || (bonus > 1 && petiscos) ? ` (${petiscos} ${petiscos === 1 ? 'pego' : 'pegos'}${bonus > 1 ? `, ${vezes(bonus)} do cenário` : ''}${extra ? ', mais combo e extras' : ''})` : ''}, ${Conta.saldo(salvo)} no total`;
+  $('f-feitos').textContent = [corrida.melhorCombo >= 10 && `Melhor combo: ${corrida.melhorCombo}`, corrida.chefes && `Chefes vencidos: ${corrida.chefes}`].filter(Boolean).join('. ');
   $('f-missoes').textContent = cumpridas.map(m => `Missão cumprida: ${Missoes.texto(m)}. +${m.premio}`).join(' ');
   mostrar('fim'); $('denovo').focus({ preventScroll: true }); oferecerRanking(partida, m); sincronizar();
 }
@@ -504,11 +519,15 @@ function quadro(agora) {
     for (const e of corrida.eventos.splice(0)) {
       Som.tocar(e.tipo); vibrar(e.tipo);
       if (e.tipo === 'chao') tela.soltar('poeira', corrida.x, .05);
-      if (e.tipo === 'petisco') { salvo.ganhos += corrida.ganhos - guardados; guardados = corrida.ganhos; salvar(); }
+      if (e.tipo === 'petisco' || e.tipo === 'venceu') { salvo.ganhos += corrida.ganhos - guardados; guardados = corrida.ganhos; salvar(); }
       if (e.tipo === 'petisco') tela.soltar('brilho', e.x, e.y + .3);
       if (e.tipo === 'poder' && corrida.bicho.poder.id === 'urro') Som.tocar('morsa');
       if (e.tipo === 'poder' && corrida.bicho.poder.id === 'vida') tela.soltar('vida', corrida.x, corrida.y + .7);
       if (e.tipo === 'quebra') { tela.soltar('estrela', corrida.x, .5); tela.tremor = .5; }
+      if (e.tipo === 'escudo') { tela.soltar('estrela', corrida.x, .6); tela.tremor = .5; }
+      if (e.tipo === 'bonus') tela.soltar('brilho', corrida.x, corrida.y + .6);
+      if (e.tipo === 'ataque') tela.tremor = Math.max(tela.tremor, .3);
+      if (e.tipo === 'venceu') { $('cumprida').textContent = `${cenario().chefe.nome} foi embora! +${Math.floor(CHEFE.premio * corrida.nivel.bonus)} petiscos`; apagarAviso(); tela.soltar('vida', corrida.x, corrida.y + .7); }
       if (e.tipo === 'pisada') tela.tremor = Math.max(tela.tremor, .6);
       if (e.tipo === 'batida') { tela.soltar('estrela', corrida.x, .7); tela.tremor = 1; }
       if (e.tipo === 'fim') { espera = 1.1; registrarFim(); }

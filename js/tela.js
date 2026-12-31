@@ -79,6 +79,18 @@ class Tela {
       c.fillStyle = v; c.fillRect(-10, hor, w + 20, h - hor + 10);
     }
 
+    // Pistas em perigo: o chefe avisa antes de atacar. Setas dizem se é para pular (sobem) ou se abaixar (descem).
+    const chefe = !menu && j.chefe, plano = chefe && !j.fim && chefe.plano;
+    if (plano) for (const [i, tipo] of plano.pistas.entries()) {
+      if (!tipo) continue;
+      const X = i - 1, forte = chefe.soltou ? .3 : .5 + Math.sin(this.t * 20) * (this.calmo ? 0 : .2), cor = { desviar: '255,42,60', pular: '255,210,63', abaixar: '90,200,255' }[tipo];
+      quadro(X - .47, X + .47, .5, chefe.z, `rgba(${cor},${forte})`);
+      if (tipo !== 'desviar') for (let z = 1.5; z < chefe.z - 1; z += 2.6) {
+        const s = tipo === 'pular' ? .8 : -.8, a = P(X - .28, z), b = P(X, z + s), e = P(X + .28, z);
+        c.strokeStyle = '#fff'; c.lineWidth = Math.max(1.5, b[2] * .07); c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(e[0], e[1]); c.stroke();
+      }
+    }
+
     const fila = [], por = (X, z, y, sombra, desenho) => fila.push({ X, z, y, sombra, desenho });
     const n = Math.floor(j.dist / 4.5), resto = j.dist % 4.5, E = cenario.enfeites;
     for (let i = 0; i < 11; i++) for (const s of [-1, 1]) {
@@ -88,7 +100,12 @@ class Tela {
     if (!menu) for (const o of j.itens) {
       if (o.tipo === 'buraco' || (menu && MONSTROS[o.tipo]) || o.z > longe || (j.fim && o.z < 1 && !o.voa)) continue;
       if (o.tipo === 'petisco') por(o.pista, o.z, o.y + .3 + Math.sin(this.t * 5 + o.z) * .04, .16, () => { c.scale(Math.cos(this.t * 3 + o.z * .4) * .3 + .75, 1); PETISCOS[j.bicho.petisco](c); });
-      else if (MONSTROS[o.tipo]) {
+      else if (o.tipo === 'bonus') { por(o.pista, o.z, o.y + .38 + Math.sin(this.t * 5) * .05, .24, () => { forma(c, 'rgba(255,255,255,.4)', elipse(0, 0, 37 + Math.sin(this.t * 8) * 3)); c.scale(1.25, 1.25); DESENHO_BONUS[o.bonus](c); }); fila[fila.length - 1].brilha = true; }
+      else if (o.chefe) {
+        const v = o.voa, k = cenario.chefe;
+        por(o.pista + (v ? v.lado * v.t * 3 : 0), o.z, v ? v.t * 4 - v.t * v.t * 4 : 0, v ? 0 : .4, () => { if (v) c.rotate(v.lado * v.t * 5); if (o.tipo === 'desviar') k.bala(c, this.t); else ONDAS[o.tipo](c, k.cor, this.t); });
+        fila[fila.length - 1].brilha = true;
+      } else if (MONSTROS[o.tipo]) {
         if (!o.sobe) continue;
         const f = cenario.obstaculos[o.tipo][0], v = o.voa;
         por(o.pista + (v ? v.lado * v.t * 2 : 0), o.z, v ? v.t * 3 : 0, v || MONSTROS[o.tipo].cai ? 0 : .4 * o.sobe, () => { if (o.tipo === 'fantasma') c.globalAlpha *= o.sobe * (v ? Math.max(0, 1 - v.t * 2) : 1); f(c, o, this.t, Math.max(.04, luz(o.z))); });
@@ -98,6 +115,12 @@ class Tela {
         if (v) por(o.pista + v.lado * v.t * 3, o.z, v.t * 4 - v.t * v.t * 4, 0, () => { c.rotate(v.lado * v.t * 5); f(c, o.giro); });
         else por(o.pista, o.z, 0, .44, () => f(c, o.giro));
       }
+    }
+    if (chefe) {
+      // Vai embora pelo alto, girando. Um pouco atrás dos ataques que saem dele.
+      const u = chefe.fase === 'sai' ? chefe.t / CHEFE.saida : 0;
+      por(chefe.x, chefe.z + .4 + u * 14, u * u * 9, u ? 0 : 1.1, () => { c.scale(1.3, 1.3); c.rotate(u * u * 1.6); if (u) c.globalAlpha *= Math.max(0, 1 - u); cenario.chefe.desenho(c, { bravo: !u && (j.fim || (!!chefe.plano && !chefe.soltou)) }, this.t); });
+      fila[fila.length - 1].brilha = true;
     }
     const frente = this.giro > .5, parado = menu || j.fim, t = this.t, hop = Math.sin(this.pulinho * Math.PI);
     const pose = {
@@ -115,6 +138,11 @@ class Tela {
       if (d && poder === 'arrancada') this.soltar('fogo', j.x + (Math.random() - .5) * .4, j.y + .2);
       if (d && poder === 'ima' && Math.random() < .3) this.soltar('ima', j.x, j.y + .5);
     }
+    if (!menu && !j.fim && j.tIma) {
+      const bate = Math.sin(this.t * (j.tIma < 1.5 ? 22 : 7));
+      por(j.x, .03, 0, 0, () => { c.strokeStyle = '#ff6f7d'; c.lineWidth = 5; c.globalAlpha = .75 + bate * .25; c.beginPath(); c.ellipse(0, 0, 54 + bate * 4, 15 + bate, 0, 0, TAU); c.stroke(); });
+      if (d && Math.random() < .3) this.soltar('ima', j.x, j.y + .5);
+    }
     if (cenario.agua && d && !this.calmo && Math.random() < d * 5) this.soltar('bolha', j.x + (Math.random() - .5) * .3, j.y + .8);
     const piscando = j.protegido && !j.fim && Math.floor(j.protegido * 10) % 2;
     por(j.x, 0, j.y + hop * .35, .34, () => {
@@ -122,6 +150,9 @@ class Tela {
       c.rotate((j.pista - j.x) * .24); c.scale(Math.max(.08, Math.abs(Math.cos(this.giro * Math.PI))), 1);
       if (cenario.escala) c.scale(cenario.escala, cenario.escala);
       desenharBicho(c, j.bicho, pose, frente, acessorio, roupa);
+      if (j.escudo && !menu) {
+        forma(c, 'rgba(110,200,255,.2)', elipse(0, -56, 57, 65)); c.strokeStyle = '#9fe0ff'; c.lineWidth = 4; c.beginPath(); c.ellipse(0, -56, 57, 65, 0, 0, TAU); c.stroke();
+      }
       if (poder === 'casco') { // bolha de proteção
         forma(c, 'rgba(165,230,95,.24)', elipse(0, -56, 60, 68)); c.strokeStyle = '#d6ff9e'; c.lineWidth = 4; c.beginPath(); c.ellipse(0, -56, 60, 68, 0, 0, TAU); c.stroke();
         membro(c, 'rgba(255,255,255,.8)', 6, -44, -74, -38, -100, -20, -110);

@@ -16,6 +16,15 @@ const MONSTROS = {
 const PISAO = { comeca: .4, chega: .22 };
 // No castelo, a cada ciclo de metros a luz apaga por um trecho.
 const APAGAO = { ciclo: 130, de: 60, ate: 115, raio: 2.8 };
+// Itens da pista: qualquer bicho pega. dura = segundos; o escudo fica até levar uma batida.
+const BONUS = { escudo: { nome: 'Escudo' }, dobro: { nome: 'Em dobro', dura: 8 }, ima: { nome: 'Ímã', dura: 7 } };
+// Metros até o primeiro item e entre um e outro (de, até).
+const ENTRE_BONUS = { primeiro: 150, de: 260, ate: 460 };
+// Petiscos seguidos valem mais. A sequência acaba numa batida ou após "dura" segundos sem pegar nenhum.
+const COMBO = { dura: 5, niveis: [[80, 2], [30, 1.5]] };
+// Chefe: a cada tantos metros ele fica à frente e ataca em ondas. Avisa por "aviso" segundos, solta, e o ataque leva "longe" segundos até o bicho.
+// Os ataques são obstáculos comuns (com chefe: true, para o desenho), então os poderes funcionam contra eles. O visual está em js/chefes.js.
+const CHEFE = { cada: 1000, longe: .55, aviso: .7, premio: 20, saida: 1.6 };
 const REGRAS = { vidas: 3, maxVidas: 7, gravidade: 14.5, inicial: 9.5, maxima: 20, limite: 26, aceleracao: 75, visao: 46, tempoAbaixado: .65, protecao: 1.7 };
 
 // O que cada poder faz ao começar. O efeito contínuo fica em passoDe, passa e bater.
@@ -37,7 +46,7 @@ const PODERES = {
   // Derruba tudo o que já está à vista e fecha os buracos.
   urro: j => {
     j.itens = j.itens.filter(o => o.tipo !== 'buraco');
-    for (const o of j.itens) if (o.tipo !== 'petisco' && !o.voa) o.voa = { t: 0, lado: o.pista > j.x || (o.pista === j.x && j.sorteio() < .5) ? 1 : -1 };
+    for (const o of j.itens) if (!['petisco', 'bonus'].includes(o.tipo) && !o.voa) o.voa = { t: 0, lado: o.pista > j.x || (o.pista === j.x && j.sorteio() < .5) ? 1 : -1 };
     j.avisar('quebra');
   }
 };
@@ -47,9 +56,11 @@ class Corrida {
     Object.assign(this, {
       bicho, sorteio, nivel, especial: false, pista: 0, x: 0, y: 0, vy: 0, abaixado: 0, tAbaixado: 0, tPulo: 0,
       estica: 0, vEstica: 0, passo: 0, tempo: 0, dist: 0, vidas: REGRAS.vidas, petiscos: 0,
-      protegido: 0, ritmo: 1, fim: false, energia: 0, tPoder: 0, usouDuplo: false, tRaio: 0, apagado: false, poderes: 0, batidaEm: 0, itens: [], proxima: 20, eventos: []
+      protegido: 0, ritmo: 1, fim: false, energia: 0, tPoder: 0, usouDuplo: false, tRaio: 0, apagado: false, poderes: 0, batidaEm: 0,
+      extra: 0, combo: 0, tCombo: 0, melhorCombo: 0, escudo: false, tDobro: 0, tIma: 0, proxBonus: ENTRE_BONUS.primeiro, chefe: null, proxChefe: CHEFE.cada, chefes: 0,
+      itens: [], proxima: 20, eventos: []
     });
-    while (this.proxima < REGRAS.visao) this.novaLinha();
+    this.encher();
   }
   // Cópia da corrida em dados simples, para continuar depois de o aplicativo fechar. Bicho e nível são dados de novo na volta.
   guardar() { const { bicho, sorteio, nivel, eventos, ...dados } = this; return JSON.parse(JSON.stringify(dados)); }
@@ -76,8 +87,9 @@ class Corrida {
     const seg = 1.75 - .8 * this.escuro * (this.tRaio > APAGAO.raio - .3 ? 0 : 1);
     return Math.max(9, this.cruzeiro * seg);
   }
-  // Petiscos que vão para o saldo, já com o bônus do cenário.
-  get ganhos() { return Math.floor(this.petiscos * this.nivel.bonus); }
+  // Petiscos que vão para o saldo, já com o bônus do cenário. extra: o que veio de combo, item em dobro e chefes.
+  get ganhos() { return Math.floor((this.petiscos + this.extra) * this.nivel.bonus); }
+  get multiplicador() { return COMBO.niveis.find(n => this.combo >= n[0])?.[1] || 1; }
   get velocidade() { return this.fim ? 0 : this.cruzeiro * this.ritmo * (this.ativo('arrancada') ? 1.5 : 1); }
   ativo(id) { return this.tPoder > 0 && this.bicho.poder.id === id; }
   get blindado() { return this.ativo('arrancada') || this.ativo('casco'); }
@@ -111,7 +123,55 @@ class Corrida {
       const d = (i - 2) * this.cruzeiro * .09;
       this.itens.push({ tipo: 'petisco', pista: boa, z: z + d, y: naBoa === 'pular' ? 1.05 - Math.abs(i - 2) * .24 : .25 });
     }
+    // No meio do caminho até a próxima linha, onde nunca há obstáculo.
+    if (this.dist + z >= this.proxBonus) this.novoBonus(z + this.cruzeiro * this.intervalo / 2, Math.max(-1, Math.min(1, boa + Math.floor(r() * 3) - 1)));
     this.proxima += this.cruzeiro * this.intervalo;
+  }
+  novoBonus(z, pista) {
+    const r = this.sorteio, tipos = Object.keys(BONUS).filter(b => b !== 'escudo' || !this.escudo);
+    this.itens.push({ tipo: 'bonus', bonus: tipos[Math.floor(r() * tipos.length)], pista, z, y: .25 });
+    this.proxBonus = this.dist + z + ENTRE_BONUS.de + r() * (ENTRE_BONUS.ate - ENTRE_BONUS.de);
+  }
+  // Enche a pista até onde se enxerga. Na marca do chefe para de criar linhas: ele vem atrás da última.
+  encher() {
+    while (this.proxima < REGRAS.visao && (!this.chefe || this.chefe.fase === 'sai')) {
+      const m = this.dist + this.proxima;
+      if (m < this.proxChefe) { this.novaLinha(); continue; }
+      const n = Math.floor(m / CHEFE.cada); this.proxChefe = (n + 1) * CHEFE.cada;
+      this.chefe = { n, fase: 'chega', z: this.proxima, x: 0, t: 0, onda: 0, ondas: Math.min(9, 5 + n), plano: null, soltou: false };
+      this.avisar('chefe');
+    }
+  }
+  passoChefe(d, v) {
+    const k = this.chefe, c = this.cruzeiro, r = this.sorteio;
+    if (k.fase === 'sai') { if ((k.t += d) > CHEFE.saida) this.chefe = null; return; }
+    k.z = Math.max(c * CHEFE.longe, k.fase === 'chega' ? this.proxima : 0);
+    k.x += ((k.plano?.mira ?? 0) * .7 - k.x) * Math.min(1, d * 6);
+    if (k.fase === 'chega') { if (k.z <= c * CHEFE.longe) k.fase = 'ataca'; return; }
+    // Conta o tempo pelo chão percorrido: depois de uma batida, as ondas não se amontoam.
+    k.t += v * d / c;
+    if (!k.plano) {
+      // Ou uma onda na pista toda (pular ou abaixar), ou fecha a pista do bicho e mais uma.
+      const s = r(), todas = s < .25 ? 'pular' : s < .5 ? 'abaixar' : null, outras = [-1, 0, 1].filter(p => p !== this.pista), livre = outras[Math.floor(r() * 2)];
+      const naLivre = k.n > 1 && r() < .35 ? (r() < .5 ? 'pular' : 'abaixar') : null;
+      k.plano = { mira: todas ? 0 : this.pista, livre: todas ? this.pista : livre, pistas: [-1, 0, 1].map(p => todas || (p === livre ? naLivre : 'desviar')) };
+      this.avisar('trava');
+    }
+    if (!k.soltou && k.t >= CHEFE.aviso) {
+      k.soltou = true; this.avisar('ataque');
+      const { livre, pistas } = k.plano, naLivre = pistas[livre + 1];
+      pistas.forEach((tipo, i) => { if (tipo) this.itens.push({ tipo, pista: i - 1, z: k.z, y: 0, variante: 0, chefe: true }); });
+      for (const i of [-1, 0, 1]) this.itens.push({ tipo: 'petisco', pista: livre, z: k.z + i * c * .09, y: naLivre === 'pular' ? 1.05 - Math.abs(i) * .24 : .25 });
+    }
+    if (k.t < Math.max(1.15, 1.5 - k.n * .07)) return;
+    k.t = 0; k.plano = null; k.soltou = false;
+    if (++k.onda < k.ondas) return;
+    // Venceu: prêmio na hora, uma trilha de petiscos e um item, até as linhas de sempre voltarem.
+    k.fase = 'sai'; this.chefes++; this.extra += CHEFE.premio; this.avisar('venceu');
+    this.proxima = REGRAS.visao;
+    let pista = this.pista;
+    for (let i = 0; i < 12; i++) { if (i && i % 4 === 0) pista = pista ? 0 : (r() < .5 ? -1 : 1); this.itens.push({ tipo: 'petisco', pista, z: 14 + i * 2.2, y: .25 }); }
+    this.novoBonus(42, pista);
   }
 
   acao(nome) {
@@ -141,6 +201,10 @@ class Corrida {
     this.ritmo = Math.min(1, this.ritmo + d * .45);
     this.protegido = Math.max(0, this.protegido - d);
     this.x += (this.pista - this.x) * Math.min(1, d * 15);
+    if (!this.fim) {
+      this.tDobro = Math.max(0, this.tDobro - d); this.tIma = Math.max(0, this.tIma - d);
+      if (this.combo && (this.tCombo -= d) <= 0) this.perderCombo();
+    }
 
     if (this.tPoder > 0 && (this.tPoder -= d) <= 0) {
       this.tPoder = 0; this.protegido = Math.max(this.protegido, 1.3); // tempo para pousar e se ajeitar
@@ -172,7 +236,7 @@ class Corrida {
     for (const o of this.itens) {
       o.z -= v * d;
       if (o.voa) { o.voa.t += d; continue; }
-      if (o.tipo === 'petisco' && this.ativo('ima') && o.z < 10) {
+      if (o.tipo === 'petisco' && (this.ativo('ima') || this.tIma) && o.z < 10) {
         const f = Math.min(1, d * 9); o.pista += (this.x - o.pista) * f; o.y += (this.y + .2 - o.y) * f; o.z -= v * d * .4;
       }
       if (o.tipo === 'rolar') {
@@ -202,12 +266,29 @@ class Corrida {
       }
       if (Math.abs(o.z) > .34 || Math.abs(o.pista - this.x) > .55) continue;
       if (o.tipo === 'petisco') {
-        if (Math.abs(o.y - this.y) < .8) { o.pego = true; this.petiscos++; this.carregar(); this.avisar('petisco', { x: o.pista, y: o.y }); }
+        if (Math.abs(o.y - this.y) < .8) { o.pego = true; this.comer(); this.avisar('petisco', { x: o.pista, y: o.y }); }
+      } else if (o.tipo === 'bonus') {
+        if (!this.fim && Math.abs(o.y - this.y) < .8) { o.pego = true; this.pegarBonus(o.bonus); }
       } else if (!this.fim && !this.protegido && !this.passa(o.tipo)) this.bater(o);
     }
     this.itens = this.itens.filter(o => o.z + (o.comp || 0) / 2 > -3.7 && !o.pego && !(o.voa?.t > 1));
     this.proxima -= v * d;
-    while (this.proxima < REGRAS.visao) this.novaLinha();
+    if (this.chefe && !this.fim) this.passoChefe(d, v);
+    this.encher();
+  }
+  comer() {
+    const antes = this.multiplicador;
+    this.petiscos++; this.combo++; this.tCombo = COMBO.dura; this.melhorCombo = Math.max(this.melhorCombo, this.combo);
+    this.extra += this.multiplicador * (this.tDobro ? 2 : 1) - 1;
+    if (this.multiplicador > antes) this.avisar('combo');
+    this.carregar();
+  }
+  perderCombo() { if (this.multiplicador > 1) this.avisar('perdeu'); this.combo = this.tCombo = 0; }
+  pegarBonus(id) {
+    if (id === 'escudo') this.escudo = true;
+    if (id === 'dobro') this.tDobro = BONUS.dobro.dura;
+    if (id === 'ima') this.tIma = BONUS.ima.dura;
+    this.avisar('bonus', { bonus: id });
   }
   carregar() {
     const c = this.bicho.poder.custo;
@@ -223,9 +304,11 @@ class Corrida {
     if (o.tipo === 'buraco') this.vy = 4.6; // sai do buraco num pulo de susto
     else o.voa = { t: 0, lado: o.pista >= this.x ? 1 : -1 };
     if (this.blindado) { this.avisar('quebra'); return; }
+    if (this.escudo) { this.escudo = false; this.protegido = REGRAS.protecao; this.avisar('escudo'); return; }
+    this.perderCombo();
     this.batidaEm = this.dist; this.vidas--; this.vEstica = -4; this.ritmo = .5; this.protegido = REGRAS.protecao;
     this.avisar('batida');
     if (this.vidas <= 0) { this.fim = true; this.tPoder = 0; this.pista = Math.round(this.x); this.avisar('fim'); }
   }
 }
-if (typeof module !== 'undefined') module.exports = { Corrida, REGRAS, PODERES, MONSTROS };
+if (typeof module !== 'undefined') module.exports = { Corrida, REGRAS, PODERES, MONSTROS, BONUS, COMBO, CHEFE };
