@@ -35,6 +35,37 @@ public static partial class Regras
         return Permitido().IsMatch(texto) ? texto : null;
     }
 
+    /// <summary>Nome de usuário (3 a 12 letras, números, _ ou -, sem espaço), ou null se não serve.</summary>
+    public static string? Usuario(string? texto) => Apelido(texto) is { Length: >= 3 } nome && !nome.Contains(' ') ? nome : null;
+
+    /// <summary>Email em minúsculas, ou null se não parece um.</summary>
+    public static string? Email(string? texto)
+    {
+        texto = texto?.Trim();
+        return texto is { Length: <= 254 } && FormaDeEmail().IsMatch(texto) ? texto.ToLowerInvariant() : null;
+    }
+
+    /// <summary>Senha de 8 a 100 caracteres, com os acentos numa forma só (cada celular escreve de um jeito), ou null.</summary>
+    public static string? Senha(string? texto)
+    {
+        if (texto is not { Length: >= 8 and <= 100 }) return null;
+        try { return texto.Normalize(NormalizationForm.FormC); } catch (ArgumentException) { return null; }
+    }
+
+    /// <summary>Forma usada para comparar nomes: maiúscula e minúscula são iguais.</summary>
+    public static string Chave(string texto) => texto.Trim().ToLowerInvariant();
+
+    public static bool MarcaConhecida(string chave) => chave.Split(':') is [var bicho, var cenario] && Bichos.Contains(bicho) && Cenarios.Contains(cenario);
+
+    public static bool Vale(Progresso p) => p.Aparelho != Guid.Empty && p.Ganhos is >= 0 and <= 100_000_000
+        && (p.Itens is null || p.Itens.Count <= 300 && p.Itens.All(i => Codigo().IsMatch(i.Key) && i.Value is >= 0 and <= 1_000_000))
+        && (p.Uso is not { } u || new[] { u.Bicho, u.Cenario, u.Usando, u.Roupa }.All(Serve)
+            && (u.Skins is null || u.Skins.Count <= 50 && u.Skins.All(s => Codigo().IsMatch(s.Key) && Serve(s.Value))));
+
+    private static bool Serve(string? codigo) => codigo is null || Codigo().IsMatch(codigo);
+
+    [GeneratedRegex(@"\A[a-z0-9:_-]{1,40}\z")] private static partial Regex Codigo();
+    [GeneratedRegex(@"\A[^\s@\p{C}]{1,64}@[^\s@\p{C}]+\.[^\s@.\p{C}]{2,}\z")] private static partial Regex FormaDeEmail();
     [GeneratedRegex(@"\s+")] private static partial Regex Espacos();
     [GeneratedRegex(@"\A[\p{L}\p{Nd} _-]{2,12}\z")] private static partial Regex Permitido();
 }

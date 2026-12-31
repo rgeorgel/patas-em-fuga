@@ -3,17 +3,21 @@
 const RANKING_NO_AR = 'https://api-patas.georgel.ca';
 const RANKING_URL = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:6700' : RANKING_NO_AR;
 
+// "sessao": token de quem entrou na conta.
+async function chamarApi(caminho, metodo, corpo, sessao, espera = 6000) {
+  if (!RANKING_URL) throw new Error('Ranking online desligado.');
+  const r = await fetch(`${RANKING_URL}/${caminho}`, {
+    method: metodo, signal: AbortSignal.timeout(espera),
+    headers: { ...(corpo && { 'Content-Type': 'application/json' }), ...(sessao && { Authorization: `Bearer ${sessao}` }) },
+    ...(corpo && { body: JSON.stringify(corpo) })
+  });
+  const dados = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(dados.erro || 'O servidor está ocupado. Tente daqui a pouco.'), { codigo: r.status });
+  return dados;
+}
+
 const Ranking = {
-  async pedir(caminho, metodo = 'GET', corpo) {
-    if (!RANKING_URL) throw new Error('Ranking online desligado.');
-    const r = await fetch(`${RANKING_URL}/ranking/${caminho}`, {
-      method: metodo, signal: AbortSignal.timeout(6000),
-      ...(corpo && { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) })
-    });
-    const dados = await r.json().catch(() => ({}));
-    if (!r.ok) throw Object.assign(new Error(dados.erro || 'O ranking está ocupado. Tente daqui a pouco.'), { codigo: r.status });
-    return dados;
-  },
+  pedir: (caminho, metodo = 'GET', corpo) => chamarApi(`ranking/${caminho}`, metodo, corpo),
   top(cenario) { return this.pedir(cenario); },
   // Devolve o número da partida, ou null sem conexão.
   comecar(cenario) { return this.pedir(`${cenario}/partidas`, 'POST').then(d => d.partida, () => null); },

@@ -140,13 +140,13 @@ const BICHOS = [
     orelha: 'pontuda', rabo: 'longo', marca: 'listras', nariz: 3, focinho: [12, 8], lingua: false,
     cores: { corpo: '#f78b2d', escuro: '#d9691a', claro: '#ffe6c4', coleira: '#12a594' },
     skins: [
-      { id: 'cinza', nome: 'Cinza', preco: 50, cores: { corpo: '#9aa3b8', escuro: '#6d7690', claro: '#f1f3f9', coleira: '#ff4f8b' } },
-      { id: 'pelado', nome: 'Sem pelo', preco: 100, marca: 'rugas', orelha: 'morcego', rabo: 'rato', magro: true, olho: 1.3, palpebra: true, dente: true,
+      { id: 'cinza', nome: 'Cinza', preco: 500, cores: { corpo: '#9aa3b8', escuro: '#6d7690', claro: '#f1f3f9', coleira: '#ff4f8b' } },
+      { id: 'pelado', nome: 'Sem pelo', preco: 1200, marca: 'rugas', orelha: 'morcego', rabo: 'rato', magro: true, olho: 1.3, palpebra: true, dente: true,
         cores: { corpo: '#efb9a6', escuro: '#c98873', claro: '#f8d3c5', coleira: '#7b4bd6' } },
-      { id: 'fraque', nome: 'De fraque', preco: 120, marca: null, cores: { corpo: '#3a3450', escuro: '#272238', claro: '#ffffff', coleira: '#e5383b' } },
-      { id: 'siames', nome: 'Siamês', preco: 200, marca: 'mascara', cores: { corpo: '#f4e3c8', escuro: '#7a5646', claro: '#e9cda8', coleira: '#3d5af1' } },
-      { id: 'tigre', nome: 'Tigre', preco: 300, cores: { corpo: '#ffae1f', escuro: '#2a2038', claro: '#ffffff', coleira: '#e5383b' } },
-      { id: 'estelar', nome: 'Estelar', preco: 400, marca: 'estrelas', cores: { corpo: '#6a4be0', escuro: '#4630ab', claro: '#ffc9f0', coleira: '#ffd23f' } }
+      { id: 'fraque', nome: 'De fraque', preco: 1500, marca: null, cores: { corpo: '#3a3450', escuro: '#272238', claro: '#ffffff', coleira: '#e5383b' } },
+      { id: 'siames', nome: 'Siamês', preco: 2800, marca: 'mascara', cores: { corpo: '#f4e3c8', escuro: '#7a5646', claro: '#e9cda8', coleira: '#3d5af1' } },
+      { id: 'tigre', nome: 'Tigre', preco: 4500, cores: { corpo: '#ffae1f', escuro: '#2a2038', claro: '#ffffff', coleira: '#e5383b' } },
+      { id: 'estelar', nome: 'Estelar', preco: 6500, marca: 'estrelas', cores: { corpo: '#6a4be0', escuro: '#4630ab', claro: '#ffc9f0', coleira: '#ffd23f' } }
     ]
   },
   {
@@ -156,11 +156,11 @@ const BICHOS = [
     orelha: 'caida', rabo: 'curto', marca: 'mancha', nariz: 5, focinho: [15, 12], lingua: true,
     cores: { corpo: '#8c5a40', escuro: '#5f3a2a', claro: '#f3dcc0', coleira: '#e5383b' },
     skins: [
-      { id: 'caramelo', nome: 'Caramelo', preco: 50, marca: null, cores: { corpo: '#dc9a4e', escuro: '#b87530', claro: '#ffe9c7', coleira: '#12a594' } },
-      { id: 'dalmata', nome: 'Dálmata', preco: 120, marca: 'pintas', cores: { corpo: '#ffffff', escuro: '#37324a', claro: '#f0edf7', coleira: '#e5383b' } },
-      { id: 'husky', nome: 'Husky', preco: 200, cores: { corpo: '#7285a3', escuro: '#4b5b78', claro: '#ffffff', coleira: '#ff8a1f' } },
-      { id: 'algodao', nome: 'Algodão-doce', preco: 250, rabo: 'pompom', marca: null, cores: { corpo: '#ff9ccf', escuro: '#8fd3ff', claro: '#fff0f8', coleira: '#7b4bd6' } },
-      { id: 'estelar', nome: 'Estelar', preco: 400, marca: 'estrelas', cores: { corpo: '#2458c9', escuro: '#183c92', claro: '#c9f0ff', coleira: '#ffd23f' } }
+      { id: 'caramelo', nome: 'Caramelo', preco: 500, marca: null, cores: { corpo: '#dc9a4e', escuro: '#b87530', claro: '#ffe9c7', coleira: '#12a594' } },
+      { id: 'dalmata', nome: 'Dálmata', preco: 1500, marca: 'pintas', cores: { corpo: '#ffffff', escuro: '#37324a', claro: '#f0edf7', coleira: '#e5383b' } },
+      { id: 'husky', nome: 'Husky', preco: 2800, cores: { corpo: '#7285a3', escuro: '#4b5b78', claro: '#ffffff', coleira: '#ff8a1f' } },
+      { id: 'algodao', nome: 'Algodão-doce', preco: 3600, rabo: 'pompom', marca: null, cores: { corpo: '#ff9ccf', escuro: '#8fd3ff', claro: '#fff0f8', coleira: '#7b4bd6' } },
+      { id: 'estelar', nome: 'Estelar', preco: 6500, marca: 'estrelas', cores: { corpo: '#2458c9', escuro: '#183c92', claro: '#c9f0ff', coleira: '#ffd23f' } }
     ]
   },
   {
@@ -170,10 +170,10 @@ const BICHOS = [
     orelha: 'longa', rabo: 'pompom', marca: null, nariz: 3, focinho: [12, 9], lingua: false, dente: true,
     cores: { corpo: '#cdc3dc', escuro: '#a093b8', claro: '#ffffff', coleira: '#ff8a1f' },
     skins: [
-      { id: 'neve', nome: 'Neve', preco: 50, cores: { corpo: '#ffffff', escuro: '#d5dcec', claro: '#fbe9ef', coleira: '#e5383b' } },
-      { id: 'chocolate', nome: 'Chocolate', preco: 120, cores: { corpo: '#7a4a35', escuro: '#573223', claro: '#f0d3b4', coleira: '#ffd23f' } },
-      { id: 'malhado', nome: 'Malhado', preco: 200, marca: 'pintas', cores: { corpo: '#fff6e8', escuro: '#b06d3c', claro: '#ffffff', coleira: '#12a594' } },
-      { id: 'estelar', nome: 'Estelar', preco: 400, marca: 'estrelas', cores: { corpo: '#d8408f', escuro: '#a02a6b', claro: '#ffd6ec', coleira: '#ffd23f' } }
+      { id: 'neve', nome: 'Neve', preco: 500, cores: { corpo: '#ffffff', escuro: '#d5dcec', claro: '#fbe9ef', coleira: '#e5383b' } },
+      { id: 'chocolate', nome: 'Chocolate', preco: 1500, cores: { corpo: '#7a4a35', escuro: '#573223', claro: '#f0d3b4', coleira: '#ffd23f' } },
+      { id: 'malhado', nome: 'Malhado', preco: 2800, marca: 'pintas', cores: { corpo: '#fff6e8', escuro: '#b06d3c', claro: '#ffffff', coleira: '#12a594' } },
+      { id: 'estelar', nome: 'Estelar', preco: 6500, marca: 'estrelas', cores: { corpo: '#d8408f', escuro: '#a02a6b', claro: '#ffd6ec', coleira: '#ffd23f' } }
     ]
   },
   {
@@ -183,10 +183,10 @@ const BICHOS = [
     orelha: 'crista', rabo: 'penas', marca: 'rosto',
     cores: { corpo: '#35b85a', escuro: '#1f8a41', claro: '#ffe14d', coleira: '#e5383b', asa: '#2f6fe0', bico: '#ffb52e' },
     skins: [
-      { id: 'calopsita', nome: 'Calopsita', preco: 50, cores: { corpo: '#a9b0c0', escuro: '#7d8598', claro: '#ffe678', coleira: '#12a594', asa: '#eef0f6', bico: '#d9a08a', rosto: '#ffe678' } },
-      { id: 'arara', nome: 'Arara-azul', preco: 120, cores: { corpo: '#2650d8', escuro: '#1b3aa3', claro: '#ffd23f', coleira: '#ff8a1f', asa: '#173291', bico: '#3a3450', rosto: '#ffd23f' } },
-      { id: 'vermelha', nome: 'Arara-vermelha', preco: 200, cores: { corpo: '#e5383b', escuro: '#b3242c', claro: '#ffd23f', coleira: '#12a594', asa: '#2f6fe0', bico: '#f3e3cf' } },
-      { id: 'estelar', nome: 'Estelar', preco: 400, marca: 'estrelas', cores: { corpo: '#0f8f94', escuro: '#0a666e', claro: '#c8fff4', coleira: '#ffd23f', asa: '#7b4bd6', bico: '#ffb52e' } }
+      { id: 'calopsita', nome: 'Calopsita', preco: 500, cores: { corpo: '#a9b0c0', escuro: '#7d8598', claro: '#ffe678', coleira: '#12a594', asa: '#eef0f6', bico: '#d9a08a', rosto: '#ffe678' } },
+      { id: 'arara', nome: 'Arara-azul', preco: 1500, cores: { corpo: '#2650d8', escuro: '#1b3aa3', claro: '#ffd23f', coleira: '#ff8a1f', asa: '#173291', bico: '#3a3450', rosto: '#ffd23f' } },
+      { id: 'vermelha', nome: 'Arara-vermelha', preco: 2800, cores: { corpo: '#e5383b', escuro: '#b3242c', claro: '#ffd23f', coleira: '#12a594', asa: '#2f6fe0', bico: '#f3e3cf' } },
+      { id: 'estelar', nome: 'Estelar', preco: 6500, marca: 'estrelas', cores: { corpo: '#0f8f94', escuro: '#0a666e', claro: '#c8fff4', coleira: '#ffd23f', asa: '#7b4bd6', bico: '#ffb52e' } }
     ]
   },
   {
@@ -196,10 +196,10 @@ const BICHOS = [
     orelha: 'pontuda', rabo: 'peludo', marca: 'bochechas', nariz: 4, focinho: [10, 9], lingua: false,
     cores: { corpo: '#ea5a24', escuro: '#b83f14', claro: '#ffffff', coleira: '#3d5af1', pata: '#3a2433' },
     skins: [
-      { id: 'artica', nome: 'Ártica', preco: 50, cores: { corpo: '#f4f8ff', escuro: '#c5d3ea', claro: '#ffffff', coleira: '#e5383b', pata: '#c5d3ea' } },
-      { id: 'feneco', nome: 'Feneco', preco: 120, orelha: 'morcego', cores: { corpo: '#f0cd94', escuro: '#d3a562', claro: '#fff8ea', coleira: '#12a594', pata: '#fff8ea' } },
-      { id: 'prateada', nome: 'Prateada', preco: 200, cores: { corpo: '#5b6178', escuro: '#3a3e52', claro: '#e9ecf5', coleira: '#ff4f8b', pata: '#272a3a' } },
-      { id: 'estelar', nome: 'Estelar', preco: 400, marca: 'estrelas', cores: { corpo: '#8a2fc2', escuro: '#5f1c8c', claro: '#ffc9f0', coleira: '#ffd23f', pata: '#41106a' } }
+      { id: 'artica', nome: 'Ártica', preco: 500, cores: { corpo: '#f4f8ff', escuro: '#c5d3ea', claro: '#ffffff', coleira: '#e5383b', pata: '#c5d3ea' } },
+      { id: 'feneco', nome: 'Feneco', preco: 1500, orelha: 'morcego', cores: { corpo: '#f0cd94', escuro: '#d3a562', claro: '#fff8ea', coleira: '#12a594', pata: '#fff8ea' } },
+      { id: 'prateada', nome: 'Prateada', preco: 2800, cores: { corpo: '#5b6178', escuro: '#3a3e52', claro: '#e9ecf5', coleira: '#ff4f8b', pata: '#272a3a' } },
+      { id: 'estelar', nome: 'Estelar', preco: 6500, marca: 'estrelas', cores: { corpo: '#8a2fc2', escuro: '#5f1c8c', claro: '#ffc9f0', coleira: '#ffd23f', pata: '#41106a' } }
     ]
   },
   {
@@ -209,10 +209,10 @@ const BICHOS = [
     orelha: 'nenhuma', rabo: 'nadadeira', marca: null, nariz: 5.5, focinho: [12, 9], lingua: false,
     cores: { corpo: '#a8694f', escuro: '#7b4636', claro: '#efc9a8', coleira: '#2f9fd8', pata: '#7b4636' },
     skins: [
-      { id: 'polar', nome: 'Polar', preco: 50, cores: { corpo: '#8fa9c4', escuro: '#62809f', claro: '#edf5fc', coleira: '#ff7a3d', pata: '#62809f' } },
-      { id: 'rosada', nome: 'Rosada', preco: 120, cores: { corpo: '#f0a0a8', escuro: '#cf7380', claro: '#ffe3e0', coleira: '#7b4bd6', pata: '#cf7380' } },
-      { id: 'marujo', nome: 'Marujo', preco: 200, marca: 'marujo', cores: { corpo: '#8d7468', escuro: '#64504a', claro: '#ecd9c9', coleira: '#e5383b', pata: '#64504a' } },
-      { id: 'estelar', nome: 'Estelar', preco: 400, marca: 'estrelas', cores: { corpo: '#2d6fd6', escuro: '#1d4a9c', claro: '#c9f1ff', coleira: '#ffd23f', pata: '#1d4a9c' } }
+      { id: 'polar', nome: 'Polar', preco: 500, cores: { corpo: '#8fa9c4', escuro: '#62809f', claro: '#edf5fc', coleira: '#ff7a3d', pata: '#62809f' } },
+      { id: 'rosada', nome: 'Rosada', preco: 1500, cores: { corpo: '#f0a0a8', escuro: '#cf7380', claro: '#ffe3e0', coleira: '#7b4bd6', pata: '#cf7380' } },
+      { id: 'marujo', nome: 'Marujo', preco: 2800, marca: 'marujo', cores: { corpo: '#8d7468', escuro: '#64504a', claro: '#ecd9c9', coleira: '#e5383b', pata: '#64504a' } },
+      { id: 'estelar', nome: 'Estelar', preco: 6500, marca: 'estrelas', cores: { corpo: '#2d6fd6', escuro: '#1d4a9c', claro: '#c9f1ff', coleira: '#ffd23f', pata: '#1d4a9c' } }
     ]
   },
   {
@@ -222,10 +222,10 @@ const BICHOS = [
     orelha: 'nenhuma', rabo: 'toco', marca: null, nariz: 0, focinho: [16, 10], lingua: false,
     cores: { corpo: '#7ccf5c', escuro: '#4f9c45', claro: '#e9f3b0', coleira: '#ff5d73', pata: '#5fb34a', casco: '#a8643a', borda: '#e0a75e' },
     skins: [
-      { id: 'marinha', nome: 'Marinha', preco: 50, cores: { corpo: '#5cc6c9', escuro: '#33959d', claro: '#e4f8ee', coleira: '#ff8a1f', pata: '#3faab0', casco: '#2b6a94', borda: '#8fd3e8' } },
-      { id: 'jabuti', nome: 'Jabuti', preco: 120, marca: 'pintas', cores: { corpo: '#b99a5b', escuro: '#e2572e', claro: '#f3dfaa', coleira: '#12a594', pata: '#8c7040', casco: '#3d2f2c', borda: '#e8b23c' } },
-      { id: 'melancia', nome: 'Melancia', preco: 250, estampa: 'melancia', cores: { corpo: '#ff7180', escuro: '#d9485c', claro: '#ffd9d6', coleira: '#1f7a45', pata: '#e85a6c', casco: '#3fae58', borda: '#e6f7c4' } },
-      { id: 'estelar', nome: 'Estelar', preco: 400, marca: 'estrelas', cores: { corpo: '#b18cf5', escuro: '#7e57cf', claro: '#f3e6ff', coleira: '#ffd23f', pata: '#7e57cf', casco: '#35257c', borda: '#ff9ccf' } }
+      { id: 'marinha', nome: 'Marinha', preco: 500, cores: { corpo: '#5cc6c9', escuro: '#33959d', claro: '#e4f8ee', coleira: '#ff8a1f', pata: '#3faab0', casco: '#2b6a94', borda: '#8fd3e8' } },
+      { id: 'jabuti', nome: 'Jabuti', preco: 1500, marca: 'pintas', cores: { corpo: '#b99a5b', escuro: '#e2572e', claro: '#f3dfaa', coleira: '#12a594', pata: '#8c7040', casco: '#3d2f2c', borda: '#e8b23c' } },
+      { id: 'melancia', nome: 'Melancia', preco: 3600, estampa: 'melancia', cores: { corpo: '#ff7180', escuro: '#d9485c', claro: '#ffd9d6', coleira: '#1f7a45', pata: '#e85a6c', casco: '#3fae58', borda: '#e6f7c4' } },
+      { id: 'estelar', nome: 'Estelar', preco: 6500, marca: 'estrelas', cores: { corpo: '#b18cf5', escuro: '#7e57cf', claro: '#f3e6ff', coleira: '#ffd23f', pata: '#7e57cf', casco: '#35257c', borda: '#ff9ccf' } }
     ]
   }
 ];
@@ -234,13 +234,13 @@ const BICHOS = [
 const SKINS_TERROR = [
   { id: 'fantasma', nome: 'Fantasma', preco: 0, marca: null, veu: true, olhos: '#7fe0ff',
     cores: { corpo: '#eef2ff', escuro: '#bcc7ee', claro: '#ffffff', coleira: '#8ea0dc', asa: '#d3dcfa', bico: '#aab6e2', pata: '#eef2ff' } },
-  { id: 'zumbi', nome: 'Zumbi', preco: 100, marca: 'costura', palpebra: true, dente: true, olho: 1.15,
+  { id: 'zumbi', nome: 'Zumbi', preco: 1200, marca: 'costura', palpebra: true, dente: true, olho: 1.15,
     cores: { corpo: '#8fbf6a', escuro: '#5b7f4a', claro: '#d9e8b8', coleira: '#7b4bd6', asa: '#6a5a86', bico: '#c9b458', pata: '#b9d49a' } },
-  { id: 'mumia', nome: 'Múmia', preco: 180, marca: 'faixas', olhos: '#ffd23f',
+  { id: 'mumia', nome: 'Múmia', preco: 2400, marca: 'faixas', olhos: '#ffd23f',
     cores: { corpo: '#e9dcb8', escuro: '#b5a273', claro: '#f7efd6', coleira: '#c9a53a', asa: '#cdbd8e', bico: '#a08c5a', pata: '#f7efd6' } },
-  { id: 'esqueleto', nome: 'Esqueleto', preco: 250, marca: 'caveira', olhos: '#ff5a4a',
+  { id: 'esqueleto', nome: 'Esqueleto', preco: 3600, marca: 'caveira', olhos: '#ff5a4a',
     cores: { corpo: '#37304f', escuro: '#251f3a', claro: '#f7f3e6', coleira: '#7b4bd6', asa: '#f7f3e6', bico: '#e0d8bf', pata: '#f7f3e6' } },
-  { id: 'vampiro', nome: 'Vampiro', preco: 350, marca: null, capa: '#a3122b', dente: 'presas', iris: '#d3122a',
+  { id: 'vampiro', nome: 'Vampiro', preco: 5400, marca: null, capa: '#a3122b', dente: 'presas', iris: '#d3122a',
     cores: { corpo: '#b9afd0', escuro: '#2c2440', claro: '#efeaf8', coleira: '#e5383b', asa: '#2c2440', bico: '#5a4d72', pata: '#efeaf8' } }
 ];
 const skinsDe = b => [...b.skins, ...SKINS_TERROR];
@@ -252,24 +252,24 @@ function desenharCapa(c, frente, t, cor) {
 
 // Acessórios. (0,0) é o centro da cabeça; "corpo" é desenhado nas costas.
 const ACESSORIOS = [
-  { id: 'laco', nome: 'Laço', preco: 40, cabeca(c) {
+  { id: 'laco', nome: 'Laço', preco: 400, cabeca(c) {
     for (const s of [-1, 1]) forma(c, '#ff4f8b', poligono(0, -24, s * 22, -38, s * 22, -12), true);
     forma(c, '#d92e6a', elipse(0, -25, 6));
   } },
-  { id: 'bone', nome: 'Boné', preco: 80, cabeca(c, frente) {
+  { id: 'bone', nome: 'Boné', preco: 900, cabeca(c, frente) {
     forma(c, '#3d5af1', c => { c.moveTo(-23, -14); c.bezierCurveTo(-22, -46, 22, -46, 23, -14); c.closePath(); }, true);
     if (frente) forma(c, '#2a41c4', elipse(0, -14, 27, 6));
     else forma(c, '#2a41c4', caixa(-12, -19, 24, 6, 3));
     forma(c, '#dcf045', elipse(0, -37, 3.5));
   } },
-  { id: 'capacete', nome: 'Capacete', preco: 100, cabeca(c, frente) {
+  { id: 'capacete', nome: 'Capacete', preco: 1200, cabeca(c, frente) {
     if (frente) for (const s of [-1, 1]) membro(c, '#3a3450', 3.5, s * 28, -4, s * 25, 12, s * 15, 21);
     const y = frente ? -17 : 14, casco = c => { c.moveTo(-31, -4); c.bezierCurveTo(-33, -44, 33, -44, 31, -4); c.quadraticCurveTo(0, y, -31, -4); c.closePath(); };
     forma(c, '#e5383b', casco, true);
     c.save(); c.beginPath(); casco(c); c.clip(); forma(c, '#fff', caixa(-6, -40, 12, 60, 0)); c.restore();
     for (const s of [-1, 1]) for (const [x, r] of [[13, .5], [21, .75]]) forma(c, '#8f1d2c', elipse(s * x, -22 + (x - 13) * .6, 2.6, 6.5, -s * r));
   } },
-  { id: 'snorquel', nome: 'Snorquel', preco: 120, cabeca(c, frente) {
+  { id: 'snorquel', nome: 'Snorquel', preco: 1500, cabeca(c, frente) {
     const s = frente ? 1 : -1; // o tubo fica do mesmo lado do bicho, visto de frente ou de costas
     membro(c, '#ff7a3d', 7, s * 33, 8, s * 35, -46); membro(c, '#fff', 7, s * 34.7, -34, s * 34.8, -39); forma(c, '#2a2038', elipse(s * 35, -49, 4.5, 2.5));
     if (!frente) { membro(c, '#2a2038', 6, -27, -5, 0, 1, 27, -5); return; }
@@ -278,13 +278,13 @@ const ACESSORIOS = [
     forma(c, 'rgba(120,220,255,.34)', caixa(-24, -16, 48, 21, 10)); c.strokeStyle = '#ff7a3d'; c.lineWidth = 4.5; c.beginPath(); caixa(-24, -16, 48, 21, 10)(c); c.stroke();
     membro(c, 'rgba(255,255,255,.85)', 3, -18, -7, -13, -12);
   } },
-  { id: 'palha', nome: 'Chapéu de palha', preco: 150, cabeca(c) {
+  { id: 'palha', nome: 'Chapéu de palha', preco: 2000, cabeca(c) {
     forma(c, '#e8b84a', elipse(0, -17, 40, 9), true);
     forma(c, '#f6cf6d', c => { c.moveTo(-21, -18); c.bezierCurveTo(-20, -46, 20, -46, 21, -18); c.closePath(); }, true);
     forma(c, '#e5383b', caixa(-21, -25, 42, 7, 2));
   } },
-  { id: 'capa', nome: 'Capa de herói', preco: 250, corpo: (c, frente, t) => desenharCapa(c, frente, t, '#e5383b') },
-  { id: 'coroa', nome: 'Coroa', preco: 400, cabeca(c) {
+  { id: 'capa', nome: 'Capa de herói', preco: 3600, corpo: (c, frente, t) => desenharCapa(c, frente, t, '#e5383b') },
+  { id: 'coroa', nome: 'Coroa', preco: 6500, cabeca(c) {
     forma(c, '#ffc928', poligono(-20, -16, -24, -42, -11, -31, 0, -48, 11, -31, 24, -42, 20, -16), true);
     for (const x of [-11, 0, 11]) forma(c, x ? '#3d5af1' : '#e5383b', elipse(x, -22, 3.2));
   } }
@@ -293,7 +293,7 @@ const ACESSORIOS = [
 // Roupas trocam as cores do corpo (a cabeça continua a do bicho) e podem ser usadas junto com um acessório.
 // detalhe: por cima do corpo. cabeca: por cima da cabeça. fechada: não cabe chapéu junto.
 const ROUPAS = [
-  { id: 'mergulhador', nome: 'Mergulhador', preco: 300, pe: 14,
+  { id: 'mergulhador', nome: 'Mergulhador', preco: 4500, pe: 14,
     cores: { corpo: '#2b3a5c', escuro: '#1d2843', claro: '#3d5180', pata: '#ffd23f', asa: '#1d2843', bico: '#ffd23f', coleira: '#ffd23f' },
     detalhe(c, frente, b) {
       if (frente) { for (const s of [-1, 1]) membro(c, '#ffd23f', 4, s * 15, -58, s * 12, -34); forma(c, '#ffd23f', caixa(-20, -36, 40, 6, 2)); forma(c, '#c8ccda', caixa(-5, -38, 10, 10, 2)); return; }
@@ -302,7 +302,7 @@ const ROUPAS = [
       for (const s of [-1, 1]) { forma(c, '#ffb52e', caixa(s * 9 - 8, -58, 16, 38, 8), true); forma(c, '#fff', caixa(s * 9 - 8, -46, 16, 5, 0)); }
       forma(c, '#c8ccda', caixa(-13, -63, 26, 5, 2));
     } },
-  { id: 'astronauta', nome: 'Astronauta', preco: 500, pe: 11, fechada: true,
+  { id: 'astronauta', nome: 'Astronauta', preco: 8000, pe: 11, fechada: true,
     cores: { corpo: '#f3f5fb', escuro: '#c3cade', claro: '#ffffff', pata: '#8f9ab8', asa: '#dfe4f1', bico: '#8f9ab8', coleira: '#ff7a3d' },
     detalhe(c, frente, b) {
       if (frente) { forma(c, '#c3cade', caixa(-15, -49, 30, 17, 4)); forma(c, '#e5383b', elipse(-9, -44, 2.8)); forma(c, '#3fae66', elipse(-1, -44, 2.8)); forma(c, '#3d5af1', caixa(5, -47, 7, 6, 1)); forma(c, '#8f9ab8', caixa(-11, -38, 22, 3, 1)); return; }

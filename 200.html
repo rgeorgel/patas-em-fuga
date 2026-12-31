@@ -11,7 +11,6 @@
 <canvas id="tela" role="img" aria-label="Rua do bairro com o bicho escolhido"></canvas>
 <h1 id="titulo">Patas em Fuga</h1>
 <div id="saldo" class="ficha">Petiscos: <span class="quanto"></span></div>
-<button id="instalar" class="ficha" hidden>Instalar app</button>
 
 <div id="placar" hidden>
   <div class="ficha" id="metros"></div><div class="ficha">Petiscos: <span id="pegos"></span></div>
@@ -33,7 +32,7 @@
   </div>
   <div class="acoes">
     <button id="jogar" class="forte">Jogar</button>
-    <button id="abrir-loja">Loja</button><button id="abrir-ranking">Ranking</button><button id="som"></button><button id="terror"></button>
+    <button id="abrir-loja">Loja</button><button id="abrir-ranking">Ranking</button><button id="som"></button><button id="terror"></button><button id="abrir-conta"></button><button id="instalar" hidden>Instalar app</button>
     <p id="recorde"></p>
   </div>
   <p id="castelo" hidden></p>
@@ -44,6 +43,7 @@
 
 <section id="loja" class="painel" hidden>
   <header><h2>Loja</h2><button id="voltar">Voltar</button></header>
+  <button id="l-conta">Entre na sua conta para não perder seus itens</button>
   <div class="secao"><h3 id="t-skins"></h3><div id="skins" class="itens"></div></div>
   <div class="secao terrores"><h3 id="t-terror"></h3><div id="s-terror" class="itens"></div></div>
   <div class="secao"><h3>Roupas</h3><div id="roupas" class="itens"></div></div>
@@ -57,10 +57,30 @@
   <ol id="r-lista"></ol>
 </section>
 
+<section id="conta" class="painel" hidden>
+  <header><h2 id="c-titulo"></h2><button id="c-voltar">Voltar</button></header>
+  <form id="c-form">
+    <p id="c-texto">Seus petiscos, itens da loja e recordes ficam salvos e aparecem em qualquer aparelho. O que você já juntou aqui vai junto.</p>
+    <label id="c-l-quem"><span id="c-rotulo"></span><input id="c-quem" required autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+    <label id="c-l-email">Email<input id="c-email" type="email" maxlength="254" autocomplete="email"><small id="c-privado">Só o seu usuário aparece no ranking. O email ninguém vê.</small></label>
+    <label id="c-l-codigo">Código do email<input id="c-codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="12" pattern="(\s*[0-9]){8}\s*" title="Os 8 números do email"></label>
+    <label id="c-l-senha"><span id="c-r-senha"></span><input id="c-senha" type="password" required minlength="8" maxlength="100"></label>
+    <small id="c-adulto">Se você é criança, crie a conta com um adulto.</small>
+    <button id="c-enviar" class="forte"></button>
+    <button id="c-esqueci" type="button"></button>
+    <button id="c-trocar" type="button"></button>
+  </form>
+  <div id="c-dentro">
+    <p id="c-email-atual"></p><p>Seus petiscos, itens da loja e recordes são salvos sozinhos ao fim de cada corrida e a cada compra.</p>
+    <button id="c-sair">Sair da conta</button>
+  </div>
+  <p id="c-aviso" role="status"></p>
+</section>
+
 <section id="instalacao" class="painel centro" hidden>
   <h2>Instalar no iPhone</h2>
   <ol><li>Abra esta página no Safari.</li><li>Toque em <b>Compartilhar</b>.</li><li>Escolha <b>Adicionar à Tela de Início</b>.</li></ol>
-  <p>No app, petiscos, skins e recordes começam do zero: o iPhone guarda os do Safari separados.</p>
+  <p>No app, o jogo começa do zero: o iPhone guarda os dados do Safari separados. Para levar petiscos, skins e recordes, entre na sua conta aqui e depois no app.</p>
   <button id="i-voltar" class="forte">Entendi</button>
 </section>
 
@@ -81,5 +101,5 @@
 </section>
 
 <script src="js/desenho.js"></script><script src="js/bichos.js"></script><script src="js/cenarios.js"></script>
-<script src="js/corrida.js"></script><script src="js/tela.js"></script><script src="js/som.js"></script><script src="js/gestos.js"></script><script src="js/ranking.js"></script><script src="js/instalar.js"></script><script src="js/principal.js"></script>
+<script src="js/corrida.js"></script><script src="js/tela.js"></script><script src="js/som.js"></script><script src="js/gestos.js"></script><script src="js/ranking.js"></script><script src="js/conta.js"></script><script src="js/instalar.js"></script><script src="js/principal.js"></script>
 </body></html>

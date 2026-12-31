@@ -14,6 +14,12 @@ services:
       ConnectionStrings__DefaultConnection: ${DB_CONNECTION_STRING:?defina DB_CONNECTION_STRING}
       Cors__Origens: ${CORS_ORIGENS:-https://patas.georgel.ca,https://patas.surge.sh}
       LimitePorMinuto: ${LIMITE_POR_MINUTO:-120}
+      # Email do "esqueci a senha". Sem SMTP_SENHA e EMAIL_DE, fica desligado e o resto funciona.
+      Smtp__Host: ${SMTP_HOST:-smtp.resend.com}
+      Smtp__Porta: ${SMTP_PORTA:-587}
+      Smtp__Usuario: ${SMTP_USUARIO:-resend}
+      Smtp__Senha: ${SMTP_SENHA:-}
+      Email__De: ${EMAIL_DE:-}
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/health/live"]
       interval: 10s

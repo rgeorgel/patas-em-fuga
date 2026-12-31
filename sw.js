@@ -4,7 +4,7 @@ const COPIA = 'patas', FONTES = ['https://fonts.googleapis.com', 'https://fonts.
 const ARQUIVOS = [
   '200.html', 'manifest.json', 'css/estilo.css', 'icones/icone-192.png',
   'js/desenho.js', 'js/bichos.js', 'js/cenarios.js', 'js/corrida.js', 'js/tela.js', 'js/som.js', 'js/gestos.js',
-  'js/ranking.js', 'js/instalar.js', 'js/principal.js'
+  'js/ranking.js', 'js/conta.js', 'js/instalar.js', 'js/principal.js'
 ];
 self.addEventListener('install', e => {
   self.skipWaiting();

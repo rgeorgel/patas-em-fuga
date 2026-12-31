@@ -13,8 +13,8 @@ button:active { transform: scale(.96) }
 :focus-visible { outline: 3px solid #d92e6a; outline-offset: 3px }
 .forte { background: var(--bola); font: 400 24px "Lilita One", sans-serif; min-height: 60px }
 .ficha { background: var(--tinta); color: #fff; border-radius: 99px; padding: 8px 16px; font-weight: 800; min-height: 44px; display: flex; align-items: center; gap: 6px }
+#abrir-conta, #c-titulo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 #saldo, #pausar { position: fixed; right: 16px; top: 16px }
-#instalar { position: fixed; right: 16px; top: 68px; background: var(--bola); color: #1f1838 }
 #instalacao ol { text-align: left; margin: 0; padding-left: 24px } #instalacao li { margin: 6px 0 } #instalacao p { color: var(--suave); font-size: 15px }
 #placar { position: fixed; left: 16px; top: 16px; right: 120px; display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; font-variant-numeric: tabular-nums }
 #vidas i { width: 20px; height: 18px; background: #ff5a6e; clip-path: path("M10 18C2 12 0 8 0 5a5 5 0 0 1 10-2a5 5 0 0 1 10 2c0 3-2 7-10 13z"); transition: transform .3s, background .3s }
@@ -34,7 +34,7 @@ canvas { display: block } #bichos canvas { width: 100%; height: 100% }
 #recorde { flex: 1 0 100%; text-align: center; font-size: 14px; color: var(--suave); margin: 0 }
 .dica { grid-column: 1 / -1; font-size: 14px; color: var(--suave); text-align: center }
 #loja { max-height: 50% } h3 { font: 800 16px Nunito, sans-serif; margin: 12px 0 0 }
-:is(#loja, #ranking) header { display: flex; justify-content: space-between; align-items: center }
+:is(#loja, #ranking, #conta) header { display: flex; justify-content: space-between; align-items: center }
 .itens { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-top: 8px }
 .itens button { padding: 10px; display: grid; justify-items: center; line-height: 1.2 } .itens canvas { width: 100px; height: 100px }
 .itens span { font-size: 14px; font-weight: 600; margin-top: 3px } .itens [aria-disabled=true] { cursor: default; color: var(--suave) }
@@ -44,6 +44,8 @@ canvas { display: block } #bichos canvas { width: 100%; height: 100% }
 #f-ranking div { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px } #f-ranking button { background: var(--bola); flex: 1 0 auto } .terror #f-ranking button { color: #14102a }
 input { font: inherit; font-weight: 800; flex: 1 1 150px; min-height: 48px; padding: 8px 14px; border: 2px solid var(--suave); border-radius: 14px; background: var(--papel); color: var(--tinta); user-select: text; -webkit-user-select: text }
 #f-lugar { font: 400 22px "Lilita One", sans-serif } #f-lugar:empty, #r-aviso:empty { display: none }
+#conta { width: min(460px, calc(100% - 24px)) } #c-form, #c-dentro { display: grid; gap: 10px; margin-top: 8px } #c-form label { display: grid; gap: 4px; font-weight: 800 } #conta :is(p, small) { color: var(--suave); font-size: 14px; font-weight: 600 } #conta #c-aviso { color: var(--tinta); font-size: 16px; font-weight: 800; text-align: center } #c-aviso:empty { display: none }
+#l-conta { width: 100%; margin-top: 10px }
 #ranking { width: min(620px, calc(100% - 24px)); max-height: min(84%, 720px) } #r-aviso { text-align: center; margin: 14px 0 }
 #r-cenarios { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; scrollbar-width: none } #r-cenarios button { flex: 0 0 auto } #r-cenarios [aria-pressed=true] { background: var(--tinta); color: var(--papel) }
 #r-lista { list-style: none; margin: 10px 0 0; padding: 0 } #r-lista li { display: grid; grid-template-columns: 30px 44px 1fr auto; align-items: center; gap: 10px; padding: 1px 12px; border-radius: 14px }
@@ -61,7 +63,7 @@ input { font: inherit; font-weight: 800; flex: 1 1 150px; min-height: 48px; padd
 .poder.ligado { background: linear-gradient(90deg, #d92e6a var(--p), var(--tinta) var(--p)) }
 @media (pointer: coarse) { .poder { touch-action: none; min-width: 124px; min-height: 52px; padding: 4px 12px; border-radius: 18px; border-width: 3px; opacity: .92 } .poder b { font-size: 16px } .poder span { font-size: 13px } }
 @keyframes pulsa { to { transform: scale(1.07) } }
-.acoes #terror { flex: 1 0 100%; background: #2b2148; color: #b8f27c }
+#menu .acoes button:not(.forte) { flex: 1 0 calc(33.3% - 6px); line-height: 1.2 } .acoes #terror { background: #2b2148; color: #b8f27c }
 #castelo { grid-column: 1 / -1; text-align: center; font: 400 20px "Lilita One", sans-serif } #loja.assombrada { display: flex; flex-direction: column } .assombrada .secao { order: 2 } .assombrada .terrores { order: 1 }
 .terror { background: #0d0b1f }
 .terror .painel { --papel: #1d1733; --tinta: #f4efff; --leve: #382e5c; --suave: #bdb2de; --bola: #a5e65f; color: var(--tinta) }
@@ -74,6 +76,6 @@ input { font: inherit; font-weight: 800; flex: 1 1 150px; min-height: 48px; padd
   .itens { grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)) } .itens canvas { width: 76px; height: 76px }
 }
 @media (max-width: 700px) { .dica { display: none } p { font-size: 15px } #castelo, #cenarios, #desafio { order: 1 } #cenarios { overflow-x: auto; min-width: 0; scrollbar-width: none } #cenarios button { flex: 0 0 39% } #menu .acoes { order: 2 } #frase { display: none } .forte { min-height: 54px } }
-@media (max-height: 520px) and (min-width: 701px) { #cenarios { overflow-x: auto; min-width: 0; scrollbar-width: none } #cenarios button { flex: 0 0 25% } #bichos { max-width: 240px; gap: 8px } #bichos button { width: 54px; height: 54px; border-radius: 14px } }
-@media (max-height: 520px) { #instalar { top: 16px; right: auto; left: 16px } h1, .dica, #frase, #recorde, #desafio { display: none } #ajuda { top: 72px } .painel { padding: 10px 14px; bottom: 8px } }
+@media (max-height: 520px) and (min-width: 701px) { #menu { column-gap: 14px } #menu .acoes { max-width: 236px; gap: 6px } #menu .acoes button:not(.forte) { padding: 4px 6px; font-size: 15px } #cenarios { overflow-x: auto; min-width: 0; scrollbar-width: none } #cenarios button { flex: 0 0 25% } #bichos { max-width: 240px; gap: 8px } #bichos button { width: 54px; height: 54px; border-radius: 14px } }
+@media (max-height: 520px) { #conta { max-height: calc(100% - 16px) } h1, .dica, #frase, #recorde, #desafio { display: none } #ajuda { top: 72px } .painel { padding: 10px 14px; bottom: 8px } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }

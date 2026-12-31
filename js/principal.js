@@ -2,8 +2,9 @@
 {
 const $ = id => document.getElementById(id);
 const CHAVE = 'corrida-dos-bichos';
-const salvo = { bicho: 'gato', petiscos: 0, recordes: {}, meus: [], usando: null, roupa: null, skins: {}, cenario: 'rua', terror: false, mudo: false, apelido: '', jogador: null, enviados: {} };
+const salvo = { ...Conta.vazio(), terror: false, mudo: false };
 try { Object.assign(salvo, JSON.parse(localStorage.getItem(CHAVE)) || {}); } catch { /* começa do zero */ }
+Conta.migrar(salvo);
 // Recordes antigos eram só por bicho; passam a valer para a rua.
 for (const b of BICHOS) if (salvo.recordes[b.id]) { salvo.recordes[`${b.id}:rua`] ??= salvo.recordes[b.id]; delete salvo.recordes[b.id]; }
 const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(salvo)); } catch { /* sem armazenamento */ } };
@@ -21,7 +22,9 @@ const acessorio = () => ACESSORIOS.find(a => a.id === salvo.usando);
 const roupa = () => ROUPAS.find(r => r.id === salvo.roupa);
 let estado = 'menu', corrida = new Corrida(bicho()), ultimo = 0, sobra = 0, guardados = 0;
 
-const cena = () => ({ cenario: cenario(), menu: ['menu', 'loja', 'ranking', 'instalacao'].includes(estado), painel: $(estado)?.offsetTop, acessorio: acessorio(), roupa: roupa() });
+// Telas em que o bicho fica parado, fora de uma corrida.
+const NO_MENU = ['menu', 'loja', 'ranking', 'conta', 'instalacao'];
+const cena = () => ({ cenario: cenario(), menu: NO_MENU.includes(estado), painel: $(estado)?.offsetTop, acessorio: acessorio(), roupa: roupa() });
 
 const toque = matchMedia('(pointer: coarse)').matches;
 if (toque) $('ajuda').textContent = 'Deslize sem soltar para emendar movimentos. Dois toques usam o poder.';
@@ -31,15 +34,17 @@ const vibrar = tipo => { if (toque && TREMIDAS[tipo]) try { navigator.vibrate?.(
 
 function mostrar(novo) {
   estado = novo; gestos.limpar();
-  for (const id of ['menu', 'loja', 'ranking', 'instalacao', 'pausa', 'fim']) $(id).hidden = id !== novo;
+  for (const id of [...NO_MENU, 'pausa', 'fim']) $(id).hidden = id !== novo;
   $('placar').hidden = novo !== 'jogando' && novo !== 'pausa';
   $('poder').hidden = novo !== 'jogando';
   $('pausar').hidden = novo !== 'jogando';
   $('ajuda').hidden = novo !== 'jogando' || corrida.dist > 90 || !!salvo.viuAjuda;
   $('titulo').hidden = novo !== 'menu'; $('instalar').hidden = novo !== 'menu' || !Instalar.pode;
   $('saldo').hidden = novo !== 'menu' && novo !== 'loja';
-  document.querySelectorAll('.quanto').forEach(e => e.textContent = salvo.petiscos);
+  $('abrir-conta').hidden = novo !== 'menu'; $('abrir-conta').textContent = salvo.conta?.nome || 'Entrar';
+  mostrarSaldo();
 }
+const mostrarSaldo = () => document.querySelectorAll('.quanto').forEach(e => e.textContent = Conta.saldo(salvo));
 function miniatura(cv, b, a, soCabeca, r) {
   const c = cv.getContext('2d'), l = cv.width;
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, l, l);
@@ -89,8 +94,8 @@ function aVista(l) {
   if (e) l.scrollLeft = e.offsetLeft - l.offsetLeft - (l.clientWidth - e.offsetWidth) / 2;
 }
 function montarLoja() {
-  const b = ficha();
-  // chave: o que fica guardado em salvo.meus. A skin original é sempre sua.
+  const b = ficha(); $('l-conta').hidden = !!salvo.conta;
+  // chave: o que fica guardado em salvo.itens. A skin original é sempre sua.
   const paraLoja = l => l.map(s => ({
     chave: `${b.id}:${s.id}`, nome: s.nome, preco: s.preco, ver: [vestir(b, s.id && s), null],
     usa: (salvo.skins[b.id] || null) === s.id, usar() { salvo.skins[b.id] = s.id; }, fixo: true
@@ -115,19 +120,19 @@ function montarLoja() {
   $('t-skins').textContent = `Skins de ${b.nome}`;
   for (const [onde, lista] of [['skins', skins], ['s-terror', terror], ['roupas', roupas], ['itens', extras]]) {
     $(onde).innerHTML = lista.map(i => {
-      const tem = !i.preco || salvo.meus.includes(i.chave), falta = i.preco - salvo.petiscos;
+      const tem = !i.preco || Conta.tem(salvo, i.chave), falta = i.preco - Conta.saldo(salvo);
       const texto = i.usa ? (i.fixo ? 'Em uso' : 'Tirar') : tem ? 'Usar' : falta > 0 ? `${i.preco} petiscos, faltam ${falta}` : `Trocar por ${i.preco}`;
       return `<button data-chave="${i.chave}" aria-pressed="${i.usa}" ${!tem && falta > 0 ? 'aria-disabled="true"' : ''}><canvas width="200" height="200"></canvas><b>${i.nome}</b><span>${texto}</span></button>`;
     }).join('');
     [...$(onde).children].forEach((e, n) => {
       const i = lista[n]; miniatura(e.firstChild, ...i.ver);
       e.onclick = () => {
-        if (i.preco && !salvo.meus.includes(i.chave)) {
-          if (salvo.petiscos < i.preco) return;
-          salvo.petiscos -= i.preco; salvo.meus.push(i.chave); Som.ligar(); Som.tocar('comprar');
+        if (i.preco && !Conta.tem(salvo, i.chave)) {
+          if (Conta.saldo(salvo) < i.preco) return;
+          salvo.itens[i.chave] = i.preco; Som.ligar(); Som.tocar('comprar');
         }
         i.usar(); salvar(); corrida = new Corrida(bicho()); tela.pulinho = 1;
-        mostrar('loja'); montarLoja(); $(onde).children[n].focus({ preventScroll: true });
+        mostrar('loja'); montarLoja(); $(onde).children[n].focus({ preventScroll: true }); sincronizar();
       };
     });
   }
@@ -161,16 +166,15 @@ async function verRanking(id) {
   }
 }
 const abrirRanking = id => { corrida = new Corrida(bicho()); mostrar('ranking'); $('r-voltar').focus({ preventScroll: true }); verRanking(id); };
-// Fim de corrida: se a marca cabe no top 10, pede o apelido.
+// Fim de corrida: se a marca cabe no top 10, pede o apelido. Quem tem conta entra direto, com o seu usuário.
 async function oferecerRanking(p, metros) {
   $('f-ranking').hidden = true; $('f-lugar').textContent = ''; $('f-ranking').onsubmit = e => e.preventDefault();
   const id = await p.id; if (!id) return;
   let top; try { top = await Ranking.top(p.cenario); } catch { return; }
   if (partida !== p || estado !== 'fim' || !Ranking.entra(top, metros, salvo.enviados[p.cenario])) return;
-  $('apelido').value = salvo.apelido; $('f-ranking').hidden = false;
-  if (!toque) $('apelido').select(); // no celular o teclado cobriria o resultado
-  $('f-ranking').onsubmit = async e => {
-    e.preventDefault(); if ($('f-enviar').disabled) return;
+  $('apelido').value = salvo.conta?.nome || salvo.apelido; $('apelido').readOnly = !!salvo.conta;
+  const enviar = async () => {
+    if ($('f-enviar').disabled) return;
     const apelido = $('apelido').value.trim().replace(/\s+/g, ' '); let texto, resolvido = true;
     $('f-enviar').disabled = true;
     if (!salvo.jogador) { salvo.jogador = Ranking.novoJogador(); salvar(); }
@@ -188,7 +192,92 @@ async function oferecerRanking(p, metros) {
     $('f-ranking').hidden = resolvido; $('f-lugar').textContent = texto;
     if (resolvido) $('denovo').focus({ preventScroll: true });
   };
+  $('f-ranking').onsubmit = e => { e.preventDefault(); enviar(); };
+  if (salvo.conta) return enviar();
+  $('f-ranking').hidden = false;
+  if (!toque) $('apelido').select(); // no celular o teclado cobriria o resultado
 }
+// Conta: entrar, criar e manter o progresso igual no servidor. As contas ficam em js/conta.js.
+let enviando = null, outraVez = false, modo = 'entrar';
+// Os quatro formulários da conta: que campos aparecem e o que cada botão diz.
+const MODOS = {
+  entrar: { titulo: 'Entrar', campos: ['quem', 'senha'], enviar: 'Entrar', trocar: 'Criar uma conta', esqueci: 'Esqueci minha senha' },
+  criar: { titulo: 'Criar conta', campos: ['quem', 'email', 'senha'], enviar: 'Criar conta', trocar: 'Já tenho conta' },
+  esqueci: { titulo: 'Esqueci minha senha', campos: ['email'], enviar: 'Receber código', trocar: 'Voltar para entrar', texto: 'Digite o email da sua conta. Mandamos um código para você criar outra senha.' },
+  nova: { titulo: 'Criar outra senha', campos: ['codigo', 'senha'], enviar: 'Trocar senha', trocar: 'Voltar para entrar', esqueci: 'Pedir outro código' }
+};
+const TEXTO_CONTA = $('c-texto').textContent;
+// Devolve true quando tudo daqui já está salvo na conta.
+function sincronizar() {
+  if (!salvo.conta) return Promise.resolve(false);
+  if (enviando) { outraVez = true; return enviando; }
+  return enviando = (async () => {
+    try {
+      do {
+        outraVez = false; const antes = JSON.stringify([Conta.uso(salvo), salvo.itens, salvo.recordes]);
+        await Conta.sincronizar(salvo, () => NO_MENU.includes(estado)); salvar(); mostrarSaldo();
+        if (antes !== JSON.stringify([Conta.uso(salvo), salvo.itens, salvo.recordes])) { if (estado === 'menu') menu(); else if (estado === 'loja') montarLoja(); }
+      } while (outraVez);
+      return true;
+    } catch (e) {
+      // Sessão vencida: o progresso fica aqui e volta a ser salvo quando a pessoa entrar de novo.
+      if (e.codigo === 401) { salvo.conta = null; salvar(); if (estado === 'menu') mostrar('menu'); if (estado === 'conta') montarConta(); }
+      return false;
+    } finally { enviando = null; }
+  })();
+}
+function montarConta() {
+  const c = salvo.conta, m = MODOS[modo], nova = modo === 'criar';
+  $('c-titulo').textContent = c ? c.nome : m.titulo;
+  $('c-form').hidden = !!c; $('c-dentro').hidden = !c; $('c-email-atual').textContent = c ? c.email : '';
+  $('c-texto').textContent = modo === 'nova' ? `Se houver uma conta com ${$('c-email').value.trim()}, o código chega em instantes. Olhe também no spam. Ele vale por 15 minutos.` : m.texto || TEXTO_CONTA;
+  for (const campo of ['quem', 'email', 'codigo', 'senha']) { const usa = m.campos.includes(campo); $(`c-l-${campo}`).hidden = !usa; $(`c-${campo}`).required = usa; $(`c-${campo}`).disabled = !usa; }
+  $('c-privado').hidden = $('c-adulto').hidden = !nova;
+  $('c-rotulo').textContent = nova ? 'Usuário (3 a 12 letras ou números)' : 'Usuário ou email';
+  $('c-quem').minLength = nova ? 3 : 0; $('c-quem').maxLength = nova ? 12 : 254;
+  $('c-r-senha').textContent = modo === 'nova' ? 'Nova senha (8 caracteres ou mais)' : nova ? 'Senha (8 caracteres ou mais)' : 'Senha';
+  $('c-senha').autocomplete = modo === 'entrar' ? 'current-password' : 'new-password';
+  $('c-enviar').textContent = m.enviar; $('c-trocar').textContent = m.trocar; $('c-esqueci').hidden = !m.esqueci; $('c-esqueci').textContent = m.esqueci || '';
+  $('c-aviso').textContent = '';
+}
+const irPara = novo => {
+  if (novo === 'esqueci' && modo === 'entrar' && $('c-quem').value.includes('@')) $('c-email').value = $('c-quem').value.trim();
+  $('c-senha').value = $('c-codigo').value = ''; modo = novo; montarConta(); $(`c-${MODOS[modo].campos[0]}`).focus();
+};
+const abrirConta = () => { corrida = new Corrida(bicho()); modo = 'entrar'; mostrar('conta'); montarConta(); $('c-voltar').focus({ preventScroll: true }); };
+$('abrir-conta').onclick = $('l-conta').onclick = abrirConta;
+$('c-trocar').onclick = () => irPara(modo === 'entrar' ? 'criar' : 'entrar'); $('c-esqueci').onclick = () => irPara('esqueci');
+$('c-form').onsubmit = async e => {
+  e.preventDefault(); if ($('c-enviar').disabled) return;
+  const botoes = ['c-enviar', 'c-trocar', 'c-esqueci', 'c-voltar'], travar = sim => botoes.forEach(b => $(b).disabled = sim);
+  const quem = $('c-quem').value.trim(), email = $('c-email').value.trim(), senha = $('c-senha').value, fez = modo;
+  travar(true); $('c-aviso').textContent = 'Um instante...';
+  let aviso = '', depois = null;
+  try {
+    if (fez === 'esqueci') { await Conta.pedirCodigo(email); depois = 'nova'; }
+    else {
+      await Conta.abrir(salvo, fez === 'nova' ? 'nova-senha' : fez, { entrar: { quem, senha }, criar: { nome: quem, email, senha }, nova: { email, codigo: $('c-codigo').value, senha } }[fez]);
+      $('c-form').reset(); salvar();
+      aviso = await sincronizar() ? { entrar: 'Tudo salvo na sua conta!', criar: 'Conta criada. Tudo salvo!', nova: 'Senha trocada. Você já entrou!' }[fez] : 'Você entrou, mas a conexão caiu. O progresso será salvo na próxima corrida.';
+      montarBichos(); montarCenarios(); escolher(salvo.bicho); montarConta(); tela.pulinho = 1; Som.ligar(); Som.tocar('comprar');
+    }
+  } catch (erro) { aviso = erro.codigo ? erro.message : 'Sem conexão. Tente de novo.'; }
+  travar(false);
+  if (depois) irPara(depois); else $('c-aviso').textContent = aviso;
+  if (salvo.conta) $('c-voltar').focus({ preventScroll: true });
+};
+// Sair só depois de salvar: o aparelho volta ao começo, para a próxima pessoa não herdar nada.
+$('c-sair').onclick = async () => {
+  $('c-sair').disabled = $('c-voltar').disabled = true; $('c-aviso').textContent = 'Salvando...';
+  const ok = await sincronizar(), sessao = salvo.conta?.token;
+  $('c-sair').disabled = $('c-voltar').disabled = false;
+  if (!sessao) { $('c-aviso').textContent = 'Sua sessão venceu. Entre de novo para salvar o que está neste aparelho.'; return; }
+  if (!ok) { $('c-aviso').textContent = 'Sem conexão. Saia quando estiver online, para não perder nada.'; return; }
+  chamarApi('conta/sair', 'POST', null, sessao).catch(() => { /* a sessão vence sozinha */ });
+  Object.assign(salvo, Conta.vazio()); salvar(); menu();
+};
+$('c-voltar').onclick = () => { $('c-form').reset(); menu(); }; addEventListener('online', sincronizar);
+
 function comecar() {
   partida = { id: Ranking.comecar(idCenario()), cenario: idCenario(), bicho: ficha().id };
   corrida = new Corrida(bicho(), Math.random, cenario().nivel); sobra = 0; guardados = 0; tela.particulas = []; Som.ligar(); Som.tocar('comecar');
@@ -214,8 +303,8 @@ function terminar() {
   if (m > antes) salvo.recordes[chaveRecorde()] = m; salvar();
   $('f-metros').textContent = m + ' m';
   $('f-texto').textContent = m > antes ? (antes ? `Novo recorde! O anterior era ${antes} m.` : `Primeiro recorde em ${cenario().nome}!`) : `Seu recorde com ${bicho().nome} em ${cenario().nome} é ${antes} m.`;
-  $('f-petiscos').textContent = `+${corrida.ganhos} petiscos${bonus > 1 && corrida.petiscos ? ` (${corrida.petiscos} ${vezes(bonus)})` : ''}, ${salvo.petiscos} no total`;
-  mostrar('fim'); $('denovo').focus({ preventScroll: true }); oferecerRanking(partida, m);
+  $('f-petiscos').textContent = `+${corrida.ganhos} petiscos${bonus > 1 && corrida.petiscos ? ` (${corrida.petiscos} ${vezes(bonus)})` : ''}, ${Conta.saldo(salvo)} no total`;
+  mostrar('fim'); $('denovo').focus({ preventScroll: true }); oferecerRanking(partida, m); sincronizar();
 }
 const menu = () => { mostrar('menu'); montarBichos(); montarCenarios(); escolher(salvo.bicho); };
 const pausar = () => { if (estado === 'jogando' && !corrida.fim) { mostrar('pausa'); $('continuar').focus(); } };
@@ -243,7 +332,7 @@ addEventListener('keydown', e => {
     if (acao) { e.preventDefault(); if (!e.repeat) corrida.acao(acao); }
     if (k === 'Escape' || k === 'p') pausar();
   } else if (estado === 'pausa' && !e.repeat && (k === 'Escape' || k === 'p')) continuar();
-  else if (['loja', 'ranking', 'instalacao'].includes(estado) && k === 'Escape') menu();
+  else if (['loja', 'ranking', 'conta', 'instalacao'].includes(estado) && k === 'Escape' && !$('c-voltar').disabled) menu();
   else if (estado === 'menu') {
     if (acao === 'esquerda' || acao === 'direita') {
       const i = BICHOS.indexOf(ficha()), n = BICHOS.length;
@@ -280,7 +369,7 @@ function quadro(agora) {
     for (const e of corrida.eventos.splice(0)) {
       Som.tocar(e.tipo); vibrar(e.tipo);
       if (e.tipo === 'chao') tela.soltar('poeira', corrida.x, .05);
-      if (e.tipo === 'petisco') { salvo.petiscos += corrida.ganhos - guardados; guardados = corrida.ganhos; salvar(); }
+      if (e.tipo === 'petisco') { salvo.ganhos += corrida.ganhos - guardados; guardados = corrida.ganhos; salvar(); }
       if (e.tipo === 'petisco') tela.soltar('brilho', e.x, e.y + .3);
       if (e.tipo === 'poder' && corrida.bicho.poder.id === 'urro') Som.tocar('morsa');
       if (e.tipo === 'poder' && corrida.bicho.poder.id === 'vida') tela.soltar('vida', corrida.x, corrida.y + .7);
@@ -295,5 +384,5 @@ function quadro(agora) {
   if (estado !== 'pausa') tela.desenhar(corrida, d, cena());
 }
 new ResizeObserver(() => { tela.ajustar(); tela.desenhar(corrida, 0, cena()); }).observe($('tela'));
-tela.ajustar(); som(); menu(); requestAnimationFrame(quadro);
+tela.ajustar(); som(); menu(); sincronizar(); requestAnimationFrame(quadro);
 }

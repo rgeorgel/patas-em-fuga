@@ -18,6 +18,13 @@ services:
       timeout: 5s
       retries: 10
 
+  # Caixa de email falsa: nada sai desta máquina. As mensagens aparecem em http://localhost:6701
+  mailpit:
+    image: axllent/mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-6701}:8025"
+
   api:
     build: .
     restart: unless-stopped
@@ -29,6 +36,9 @@ services:
         Host=postgres;Database=${POSTGRES_DB:-patas};Username=${POSTGRES_USER:-patas};Password=${POSTGRES_PASSWORD}
       Cors__Origens: ${CORS_ORIGENS:-https://patas.georgel.ca,https://patas.surge.sh}
       LimitePorMinuto: ${LIMITE_POR_MINUTO:-120}
+      Smtp__Host: mailpit
+      Smtp__Porta: 1025
+      Email__De: Patas em Fuga <jogo@exemplo.com>
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/health/live"]
       interval: 10s
@@ -38,6 +48,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      mailpit:
+        condition: service_started
 
 volumes:
   postgres:

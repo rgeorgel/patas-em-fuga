@@ -55,3 +55,121 @@ test('limita os pedidos por IP', async () => {
   assert.ok(codigos.includes(429));
   assert.equal((await pedir('/ranking/rua', undefined, '8.8.8.8')).codigo, 200);
 });
+
+// Cada conta de teste vem de um IP: criar e entrar têm limite por minuto.
+let ips = 0;
+const comToken = async (caminho, corpo, token) => {
+  const r = await fetch(URL + caminho, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': '7.7.7.7', ...(token && { Authorization: 'Bearer ' + token }) }, body: JSON.stringify(corpo) });
+  return { codigo: r.status, dados: await r.json().catch(() => null) };
+};
+const criar = (nome, mais) => pedir('/conta/criar', { nome, email: `${nome}@teste.com`, senha: 'senha-boa-1', ...mais }, `10.0.0.${++ips}`);
+const entrar = (quem, senha) => pedir('/conta/entrar', { quem, senha }, `10.0.1.${++ips}`);
+const vazio = mais => ({ aparelho: crypto.randomUUID(), ganhos: 0, itens: {}, marcas: {}, ...mais });
+
+test('cria conta, entra por usuário ou email e guarda só hashes', async () => {
+  const r = await criar('Bidu', { email: 'Bidu@Teste.com' });
+  assert.equal(r.codigo, 200); assert.equal(r.dados.nome, 'Bidu');
+  for (const quem of ['bidu', ' BIDU ', 'bidu@TESTE.com']) assert.equal((await entrar(quem, 'senha-boa-1')).dados.jogador, r.dados.jogador, quem);
+  const errada = await entrar('bidu', 'senha-errada'), ninguem = await entrar('fantasma9', 'senha-errada');
+  assert.deepEqual([errada.codigo, errada.dados], [401, ninguem.dados], 'não conta se o usuário existe');
+  const banco = sql("select senha from contas where chave = 'bidu'") + sql('select token from sessoes');
+  assert.ok(!banco.includes('senha-boa-1') && !banco.toLowerCase().includes(r.dados.token.toLowerCase()));
+});
+test('recusa usuário ou email repetido e dados ruins', async () => {
+  await criar('Rex');
+  assert.match((await criar('rEX', { email: 'a@b.co' })).dados.erro, /usuário já existe/);
+  assert.match((await criar('Rex2', { email: 'REX@teste.com' })).dados.erro, /email já tem/);
+  for (const ruim of [{ nome: 'ab' }, { nome: 'a b c' }, { nome: '<b>x' }, { nome: null }, { email: 'x' }, { email: 'a@b' }, { email: null }, { senha: 'curta' }, { senha: null }, { senha: 'x'.repeat(101) }])
+    assert.equal((await criar('Novo', ruim)).codigo, 400, JSON.stringify(ruim));
+});
+test('junta o progresso de dois aparelhos sem contar duas vezes', async () => {
+  const { token } = (await criar('Mimi')).dados, a = vazio({ ganhos: 5000, itens: { 'gato:tigre': 4500 }, marcas: { 'gato:rua': 700, 'dragao:lua': 9 } });
+  const uso = { bicho: 'gato', cenario: 'mar', usando: null, roupa: null, skins: { gato: 'tigre' } };
+  await comToken('/conta/progresso', { ...a, uso }, token);
+  let r = await comToken('/conta/progresso', a, token);
+  assert.deepEqual(r.dados, { outros: 0, itens: { 'gato:tigre': 4500 }, marcas: { 'gato:rua': 700 }, enviados: {}, uso });
+  // O outro aparelho comprou o mesmo item por outro preço e correu menos.
+  const b = vazio({ ganhos: 300, itens: { 'gato:tigre': 9, laco: 400 }, marcas: { 'gato:rua': 200, 'gato:mar': 50 } });
+  r = await comToken('/conta/progresso', b, token);
+  assert.deepEqual([r.dados.outros, r.dados.itens, r.dados.marcas], [5000, { 'gato:tigre': 4500, laco: 400 }, { 'gato:rua': 700, 'gato:mar': 50 }]);
+  assert.equal((await comToken('/conta/progresso', { ...a, ganhos: 10 }, token)).dados.outros, 300);
+  assert.equal((await comToken('/conta/progresso', { ...b }, token)).dados.outros, 5000, 'um envio atrasado não apaga ganhos');
+});
+test('progresso só com sessão válida, e só dados que fazem sentido', async () => {
+  const { token } = (await criar('Tobi')).dados;
+  for (const t of [undefined, 'x', 'A'.repeat(64)]) assert.equal((await comToken('/conta/progresso', vazio(), t)).codigo, 401);
+  for (const ruim of [{ ganhos: -1 }, { ganhos: 2e8 }, { itens: { 'A;': 1 } }, { itens: { laco: -5 } }, { uso: { bicho: '<b>' } }, { uso: { skins: { gato: 'X X' } } }])
+    assert.equal((await comToken('/conta/progresso', vazio(ruim), token)).codigo, 400, JSON.stringify(ruim));
+  assert.equal((await comToken('/conta/sair', {}, token)).codigo, 200);
+  assert.equal((await comToken('/conta/progresso', vazio(), token)).codigo, 401);
+});
+test('a conta leva as marcas do aparelho, e ninguém mais usa o nome dela no ranking', async () => {
+  const jogador = crypto.randomUUID();
+  await pedir('/ranking/espaco', marca(await antiga('espaco'), { jogador, apelido: 'Antes', metros: 900 }));
+  const c = (await criar('Luna', { jogador })).dados; assert.equal(c.jogador, jogador);
+  assert.equal((await pedir('/ranking/espaco')).dados[0].apelido, 'Luna');
+  assert.deepEqual((await comToken('/conta/progresso', vazio(), c.token)).dados.enviados, { espaco: 900 });
+  const p = await antiga('espaco'), r = await pedir('/ranking/espaco', marca(p, { apelido: 'LUNA' }));
+  assert.equal(r.codigo, 400); assert.match(r.dados.erro, /é de uma conta/);
+  assert.equal((await pedir('/ranking/espaco', marca(p, { apelido: 'Luna', jogador }))).codigo, 200);
+  assert.notEqual((await criar('Lino', { jogador })).dados.jogador, jogador, 'número já usado por outra conta');
+});
+test('freia quem tenta adivinhar a senha', async () => {
+  await criar('Alvo');
+  const codigos = []; for (let i = 0; i < 11; i++) codigos.push((await entrar('alvo', 'tentativa-' + i)).codigo);
+  assert.deepEqual([codigos[9], codigos[10]], [401, 429]);
+  const doMesmo = (await Promise.all(Array.from({ length: 12 }, (_, i) => pedir('/conta/entrar', { quem: 'q' + i, senha: 'x' }, '6.6.6.6')))).map(r => r.codigo);
+  assert.ok(doMesmo.includes(429));
+});
+test('o navegador pode mandar a sessão', async () => {
+  const r = await fetch(URL + '/conta/progresso', { method: 'OPTIONS', headers: { Origin: ORIGEM, 'Access-Control-Request-Method': 'POST', 'Access-Control-Request-Headers': 'authorization,content-type' } });
+  assert.match(r.headers.get('access-control-allow-headers') || '', /authorization/i);
+});
+
+// Lê o código na caixa de email falsa (Mailpit).
+const emails = async para => (await (await fetch(`${process.env.MAILPIT_URL}/api/v1/search?query=${encodeURIComponent('to:' + para)}`)).json()).messages;
+async function codigoDe(para, quantos = 1) {
+  for (let i = 0; i < 50; i++) {
+    const l = await emails(para);
+    if (l.length >= quantos) return (await (await fetch(`${process.env.MAILPIT_URL}/api/v1/message/${l[0].ID}`)).json()).Text.match(/^(\d{4} \d{4})\s*$/m)[1];
+    await new Promise(r => setTimeout(r, 100));
+  }
+  assert.fail('o email não chegou');
+}
+const esqueci = email => pedir('/conta/esqueci', { email }, `10.0.2.${++ips}`);
+const trocar = (email, codigo, senha = 'senha-nova-2') => pedir('/conta/nova-senha', { email, codigo, senha }, `10.0.3.${++ips}`);
+
+test('troca a senha com o código do email, uma vez só, e encerra as sessões antigas', async () => {
+  const antes = (await criar('Nina')).dados, email = 'nina@teste.com';
+  assert.equal((await esqueci(' NINA@teste.com')).codigo, 200);
+  const codigo = await codigoDe(email);
+  assert.ok(!sql('select codigo from codigos').includes(codigo.replace(' ', '')));
+  assert.equal((await trocar(email, codigo, 'curta')).codigo, 400, 'senha ruim não gasta o código');
+  const r = await trocar(email, codigo);
+  assert.deepEqual([r.codigo, r.dados.nome, r.dados.jogador], [200, 'Nina', antes.jogador]);
+  assert.equal((await comToken('/conta/progresso', vazio(), antes.token)).codigo, 401);
+  assert.equal((await comToken('/conta/progresso', vazio(), r.dados.token)).codigo, 200);
+  assert.deepEqual([(await entrar('nina', 'senha-boa-1')).codigo, (await entrar('nina', 'senha-nova-2')).codigo], [401, 200]);
+  assert.equal((await trocar(email, codigo)).codigo, 401, 'código repetido');
+});
+test('código errado, vencido ou trocado por outro não serve', async () => {
+  const email = 'olga@teste.com'; await criar('Olga'); await esqueci(email);
+  const primeiro = await codigoDe(email); await esqueci(email); const codigo = await codigoDe(email, 2);
+  if (primeiro !== codigo) assert.equal((await trocar(email, primeiro)).codigo, 401, 'só vale o último');
+  sql("update codigos set criado = now() - interval '16 minutes' where conta = (select id from contas where chave = 'olga')");
+  assert.equal((await trocar(email, codigo)).codigo, 401, 'vencido');
+  sql("update codigos set criado = now(), tentativas = 0 where conta = (select id from contas where chave = 'olga')");
+  const errado = codigo === '0000 0000' ? '11111111' : '00000000';
+  const codigos = (await Promise.all(Array.from({ length: 5 }, () => trocar(email, errado)))).map(r => r.codigo);
+  assert.deepEqual(codigos, [401, 401, 401, 401, 401]);
+  assert.equal((await trocar(email, codigo)).codigo, 401, 'depois de cinco erros, nem o certo');
+});
+test('pedir código não revela quem tem conta, e tem limite por email', async () => {
+  await criar('Pipo');
+  const a = await esqueci('pipo@teste.com'), b = await esqueci('ninguem@teste.com');
+  assert.deepEqual([a.codigo, a.dados], [b.codigo, b.dados]);
+  await codigoDe('pipo@teste.com'); assert.equal((await emails('ninguem@teste.com')).length, 0);
+  assert.equal((await esqueci('x')).codigo, 400);
+  const codigos = []; for (let i = 0; i < 5; i++) codigos.push((await esqueci('pipo@teste.com')).codigo);
+  assert.deepEqual(codigos, [200, 200, 200, 200, 429]);
+});
