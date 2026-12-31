@@ -47,7 +47,7 @@ input { font: inherit; font-weight: 800; flex: 1 1 150px; min-height: 48px; padd
 #conta { width: min(460px, calc(100% - 24px)) } #c-form, #c-dentro { display: grid; gap: 10px; margin-top: 8px } #c-form label { display: grid; gap: 4px; font-weight: 800 } #conta :is(p, small) { color: var(--suave); font-size: 14px; font-weight: 600 } #conta #c-aviso { color: var(--tinta); font-size: 16px; font-weight: 800; text-align: center } #c-aviso:empty { display: none }
 #l-conta { width: 100%; margin-top: 10px }
 #c-f-excluir, #a-form { display: grid; gap: 10px } #c-f-excluir label { display: grid; gap: 4px; font-weight: 800 } .perigo { background: #b3202a; color: #fff } #a-form input { text-align: center } #a-aviso:empty, #p-aviso:empty { display: none }
-#rodape { grid-column: 1 / -1; text-align: center; font-size: 14px; margin: 0; order: 3 } #rodape a { color: var(--suave); display: inline-block; padding: 6px 12px }
+#rodape { grid-column: 1 / -1; text-align: center; font-size: 14px; margin: 0; order: 3 } #rodape button { background: none; color: var(--suave); font-weight: 600; min-height: 44px; padding: 6px 12px; text-decoration: underline } #rodape a { color: var(--suave); display: inline-block; padding: 6px 12px }
 #produtos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 10px; margin-top: 8px } #p-aviso { font-weight: 800 }
 #produtos button { display: grid; grid-template-columns: 72px 1fr auto; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; text-align: left; line-height: 1.25; font-size: 14px; font-weight: 600 } #produtos button:disabled { cursor: default }
 #produtos canvas { width: 72px; height: 72px } #produtos b { display: block; font: 400 18px "Lilita One", sans-serif } #produtos i { font-style: normal; font-weight: 800; font-size: 16px; white-space: nowrap }
@@ -87,7 +87,8 @@ input { font: inherit; font-weight: 800; flex: 1 1 150px; min-height: 48px; padd
 .terror .painel { --papel: #1d1733; --tinta: #f4efff; --leve: #382e5c; --suave: #bdb2de; --bola: #a5e65f; color: var(--tinta) }
 .terror .painel :is(.forte, [aria-pressed=true]:is(#bichos button, .itens button)) { color: #14102a }
 .terror .linha-poder b { color: #ff9ccf } .terror .acoes #terror { background: #6b1630; color: #fff }
-#ajuda { position: fixed; left: 50%; top: calc(128px + var(--cima)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); border-radius: 18px; margin: 0; text-align: center; pointer-events: none }
+#ja-sei { position: fixed; left: calc(16px + var(--esq)); top: calc(16px + var(--cima)) }
+#ajuda { font: 400 24px/1.2 "Lilita One", sans-serif; padding: 12px 20px; position: fixed; left: 50%; top: calc(128px + var(--cima)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); border-radius: 18px; margin: 0; text-align: center; pointer-events: none }
 @media (max-width: 700px) {
   #menu { grid-template-columns: auto 1fr; gap: 8px 14px } #menu .acoes { grid-column: 1 / -1; max-width: none } #bichos { grid-column: 1 / -1; max-width: none; flex-wrap: nowrap; gap: 6px; overflow-x: auto } .dados { grid-column: 1 / -1 }
   #bichos button { flex: 1 0 42px; width: auto; height: 58px; border-radius: 14px } #bichos canvas { width: 100%; max-width: 64px; height: auto; margin: auto } .painel { padding: 14px; bottom: calc(12px + var(--baixo)) } h2 { font-size: 26px }

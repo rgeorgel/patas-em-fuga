@@ -1,5 +1,6 @@
 /*
   COMO ADICIONAR UM CENÁRIO: copie a ficha "rua" e troque cores, fundo, enfeites e obstáculos.
+  A música do cenário fica em js/musica.js, com o mesmo id.
   Em nivel fica a dificuldade: tempo = segundos entre linhas [no começo, no limite], bonus = quanto
   vale cada petisco, buracos e rolantes = chance de a linha ser esse desafio (0 a 1).
   Tipos de obstáculo: pular (baixo), abaixar (vão livre embaixo) e desviar (alto).

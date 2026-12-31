@@ -24,6 +24,7 @@ const Som = {
       bonus: () => [660, 880, 1175].forEach((f, i) => n(f, f * 1.02, .11, 'triangle', .1, i * .06)),
       escudo: () => { n(1400, 500, .2, 'triangle', .11); n(900, 300, .25, 'square', .05, .06); },
       combo: () => [784, 988, 1319].forEach((f, i) => n(f, f * 1.01, .1, 'sine', .1, i * .05)),
+      acertou: () => [659, 988].forEach((f, i) => n(f, f * 1.01, .13, 'triangle', .11, i * .09)),
       perdeu: () => n(500, 260, .2, 'sine', .08),
       chefe: () => [110, 110, 147, 98].forEach((f, i) => n(f, f * .97, .26, 'sawtooth', .08, i * .22)),
       ataque: () => n(330, 90, .26, 'sawtooth', .07),

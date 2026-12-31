@@ -3,7 +3,7 @@
 const $ = id => document.getElementById(id);
 const CHAVE = 'corrida-dos-bichos';
 // compras é da conta do Google do aparelho, não da conta do jogo: sair não apaga.
-const salvo = { ...Conta.vazio(), terror: false, mudo: false, compras: [], ocultos: [] };
+const salvo = { ...Conta.vazio(), terror: false, mudo: false, semMusica: false, viuAula: false, compras: [], ocultos: [] };
 try { Object.assign(salvo, JSON.parse(localStorage.getItem(CHAVE)) || {}); } catch { /* começa do zero */ }
 Conta.migrar(salvo);
 // Recordes antigos eram só por bicho; passam a valer para a rua.
@@ -28,7 +28,9 @@ const NO_MENU = ['menu', 'missoes', 'loja', 'ranking', 'conta', 'instalacao', 'a
 const cena = () => ({ cenario: cenario(), menu: NO_MENU.includes(estado), painel: $(estado)?.offsetTop, acessorio: acessorio(), roupa: roupa() });
 
 const toque = matchMedia('(pointer: coarse)').matches;
-if (toque) $('ajuda').textContent = 'Deslize sem soltar para emendar movimentos. Dois toques usam o poder.';
+// Primeira corrida guiada (js/aula.js). Quem já tem recorde não precisa dela.
+const ensinando = () => corrida instanceof Aula;
+const precisaAula = () => !salvo.viuAula && !salvo.viuAjuda && !Object.keys(salvo.recordes).length;
 // No iPhone vibrate não existe, e o jogo segue igual.
 const TREMIDAS = { batida: 90, fim: [90, 60, 180], poder: 30, quebra: 25, pisada: 40, escudo: 60, chefe: [60, 60, 60],  pronto: [20, 50, 20] };
 const vibrar = tipo => { if (toque && TREMIDAS[tipo]) try { navigator.vibrate?.(TREMIDAS[tipo]); } catch { /* sem vibração */ } };
@@ -54,12 +56,12 @@ function retomarCorrida(g) {
 }
 
 function mostrar(novo) {
-  estado = novo; gestos.limpar(); if (novo !== 'menu') Nativo.vigiar();
+  estado = novo; gestos.limpar(); if (novo !== 'jogando') Musica.parar(); if (novo !== 'menu') Nativo.vigiar();
   for (const id of [...NO_MENU, 'pausa', 'fim']) $(id).hidden = id !== novo;
-  $('placar').hidden = novo !== 'jogando' && novo !== 'pausa';
+  $('placar').hidden = ensinando() || (novo !== 'jogando' && novo !== 'pausa');
   $('poder').hidden = $('ativos').hidden = novo !== 'jogando'; if (novo !== 'jogando') $('chefe').hidden = true; if (novo !== 'jogando') $('cumprida').textContent = '';
   $('pausar').hidden = novo !== 'jogando';
-  $('ajuda').hidden = novo !== 'jogando' || corrida.dist > 90 || !!salvo.viuAjuda;
+  $('ajuda').hidden = $('ja-sei').hidden = novo !== 'jogando' || !ensinando(); mostrarAula();
   $('titulo').hidden = novo !== 'menu'; $('instalar').hidden = novo !== 'menu' || !Instalar.pode;
   $('saldo').hidden = novo !== 'menu' && novo !== 'loja';
   $('abrir-conta').hidden = novo !== 'menu'; $('abrir-conta').textContent = salvo.conta?.nome || 'Entrar';
@@ -392,10 +394,25 @@ $('c-f-excluir').onsubmit = async e => {
 };
 $('c-voltar').onclick = () => { $('c-form').reset(); menu(); }; addEventListener('online', sincronizar);
 
+const jogar = () => precisaAula() ? ensinar() : comecar();
+function ensinar() {
+  esquecerCorrida(); partida = null; corrida = new Aula(bicho(), cenario().nivel); sobra = 0; tela.particulas = []; Musica.recomecar(); Som.ligar(); Som.tocar('comecar');
+  mostrar('jogando'); placar(); document.activeElement?.blur();
+}
+function mostrarAula() {
+  if (estado !== 'jogando' || !ensinando()) return;
+  const t = corrida.texto(toque); if ($('ajuda').textContent !== t) $('ajuda').textContent = t;
+  $('poder').hidden = LICOES[corrida.licao].id !== 'poder';
+}
+// Emenda na corrida de verdade, na mesma pista.
+function fimDaAula() {
+  const { pista, x, passo } = corrida; salvo.viuAula = true; salvar();
+  comecar(); Object.assign(corrida, { pista, x, passo }); $('cumprida').textContent = 'Agora é para valer!'; apagarAviso();
+}
 function comecar() {
   const p = partida = { id: Ranking.comecar(idCenario()), cenario: idCenario(), bicho: ficha().id };
   p.id.then(n => { p.numero = n; });
-  corrida = new Corrida(bicho(), Math.random, Compras.dobro(salvo) ? { ...cenario().nivel, bonus: cenario().nivel.bonus * 2 } : cenario().nivel); sobra = 0; guardados = 0; Missoes.renovar(salvo); contado = Missoes.foto(corrida); cumpridas = []; tela.particulas = []; Som.ligar(); Som.tocar('comecar');
+  corrida = new Corrida(bicho(), Math.random, Compras.dobro(salvo) ? { ...cenario().nivel, bonus: cenario().nivel.bonus * 2 } : cenario().nivel); sobra = 0; guardados = 0; Missoes.renovar(salvo); contado = Missoes.foto(corrida); cumpridas = []; tela.particulas = []; Musica.recomecar(); Som.ligar(); Som.tocar('comecar');
   mostrarVidas(); guardarCorrida();
   mostrar('jogando'); placar(); document.activeElement?.blur();
 }
@@ -421,7 +438,6 @@ function placar() {
   const falta = p.custo - corrida.energia, dica = ligado ? 'Ativo' : corrida.podeUsar ? (toque ? 'Dê 2 toques' : 'Usar (E)') : falta > 0 ? (falta === 1 ? 'Falta 1 petisco' : `Faltam ${falta} petiscos`) : 'Vidas no máximo';
   if ($('p-dica').textContent !== dica) $('p-dica').textContent = dica;
   if ($('p-nome').textContent !== p.nome) $('p-nome').textContent = p.nome;
-  if (corrida.dist > 90 && !$('ajuda').hidden) { $('ajuda').hidden = true; salvo.viuAjuda = true; salvar(); }
   while ($('vidas').children.length < corrida.vidas) $('vidas').append(document.createElement('i'));
   $('vidas').setAttribute('aria-label', corrida.vidas === 1 ? '1 vida' : `${corrida.vidas} vidas`);
   [...$('vidas').children].forEach((e, i) => e.classList.toggle('foi', i >= corrida.vidas));
@@ -445,9 +461,10 @@ function terminar() {
 const menu = () => { esquecerCorrida(); mostrar('menu'); montarBichos(); montarCenarios(); escolher(salvo.bicho); };
 const pausar = () => { if (estado === 'jogando' && !corrida.fim) { guardarCorrida(); salvar(); mostrar('pausa'); $('continuar').focus(); } };
 const continuar = () => { sobra = 0; Som.ligar(); mostrar('jogando'); document.activeElement?.blur(); };
-const som = () => { $('som').textContent = salvo.mudo ? 'Som desligado' : 'Som ligado'; $('som').setAttribute('aria-pressed', !salvo.mudo); Som.mudo = salvo.mudo; };
+const som = () => { $('som').textContent = salvo.mudo ? 'Som desligado' : salvo.semMusica ? 'Som: só efeitos' : 'Som ligado'; Som.mudo = salvo.mudo; Musica.ligada = !salvo.semMusica; };
 
-$('jogar').onclick = $('denovo').onclick = $('recomecar').onclick = comecar;
+$('jogar').onclick = jogar; $('denovo').onclick = comecar; $('recomecar').onclick = () => ensinando() ? ensinar() : comecar();
+$('como').onclick = ensinar; $('ja-sei').onclick = fimDaAula;
 $('pausar').onclick = pausar; $('continuar').onclick = continuar; $('sair').onclick = $('trocar').onclick = $('voltar').onclick = menu;
 const abrirLoja = () => { corrida = new Corrida(bicho()); mostrar('loja'); montarLoja(); $('voltar').focus({ preventScroll: true }); $('loja').scrollTop = 0; };
 $('abrir-missoes').onclick = abrirMissoes; $('m-voltar').onclick = menu;
@@ -460,7 +477,8 @@ $('terror').onclick = () => {
   if (salvo.terror) Som.tocar('fantasma');
 };
 $('poder').onclick = () => { if (!deslizou) corrida.acao('poder'); $('poder').blur(); };
-$('som').onclick = () => { salvo.mudo = !salvo.mudo; salvar(); som(); };
+// Três estados: tudo, só efeitos, nada.
+$('som').onclick = () => { if (salvo.mudo) salvo.mudo = salvo.semMusica = false; else if (salvo.semMusica) salvo.mudo = true; else salvo.semMusica = true; salvar(); som(); };
 
 // Escape no teclado e o botão voltar do Android. Devolve false quando não há para onde voltar.
 function voltar() {
@@ -477,6 +495,7 @@ addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, acao = TECLAS[k];
   if (estado === 'jogando') {
+    if (e.target.id === 'ja-sei' && (k === 'Enter' || k === ' ')) return; // deixa o botão agir
     if (acao) { e.preventDefault(); if (!e.repeat) corrida.acao(acao); }
     if (k === 'Escape' || k === 'p') pausar();
   } else if (estado === 'pausa' && !e.repeat && (k === 'Escape' || k === 'p')) continuar();
@@ -485,7 +504,7 @@ addEventListener('keydown', e => {
     if (acao === 'esquerda' || acao === 'direita') {
       const i = BICHOS.indexOf(ficha()), n = BICHOS.length;
       escolher(BICHOS[(i + (acao === 'direita' ? 1 : -1) + n) % n].id, true);
-    } else if (!e.repeat && (k === 'Enter' || k === ' ') && !e.target.closest('button')) { e.preventDefault(); comecar(); }
+    } else if (!e.repeat && (k === 'Enter' || k === ' ') && !e.target.closest('button')) { e.preventDefault(); jogar(); }
   }
 });
 // Toque: vale na tela toda, até em cima do botão do poder. As regras ficam em js/gestos.js.
@@ -493,7 +512,7 @@ const gestos = new Gestos();
 let deslizou = false; // evita que um deslize solto em cima do botão conte como clique
 addEventListener('pointerdown', e => {
   deslizou = false;
-  if (estado === 'jogando' && !e.target.closest?.('#pausar')) gestos.desce(e.pointerId, e.clientX, e.clientY, e.timeStamp);
+  if (estado === 'jogando' && !e.target.closest?.('#pausar, #ja-sei')) gestos.desce(e.pointerId, e.clientX, e.clientY, e.timeStamp);
 });
 addEventListener('pointermove', e => {
   const a = estado === 'jogando' && gestos.move(e.pointerId, e.clientX, e.clientY, e.timeStamp);
@@ -515,11 +534,11 @@ function quadro(agora) {
   if (estado === 'jogando') {
     // Passo fixo: o jogo se comporta igual em qualquer tela.
     for (sobra += d; sobra >= 1 / 120; sobra -= 1 / 120) corrida.passoDe(1 / 120);
-    contarMissoes(); // antes dos eventos: a última batida já salva tudo
+    if (!ensinando()) contarMissoes(); // antes dos eventos: a última batida já salva tudo
     for (const e of corrida.eventos.splice(0)) {
       Som.tocar(e.tipo); vibrar(e.tipo);
       if (e.tipo === 'chao') tela.soltar('poeira', corrida.x, .05);
-      if (e.tipo === 'petisco' || e.tipo === 'venceu') { salvo.ganhos += corrida.ganhos - guardados; guardados = corrida.ganhos; salvar(); }
+      if (!ensinando() && (e.tipo === 'petisco' || e.tipo === 'venceu')) { salvo.ganhos += corrida.ganhos - guardados; guardados = corrida.ganhos; salvar(); }
       if (e.tipo === 'petisco') tela.soltar('brilho', e.x, e.y + .3);
       if (e.tipo === 'poder' && corrida.bicho.poder.id === 'urro') Som.tocar('morsa');
       if (e.tipo === 'poder' && corrida.bicho.poder.id === 'vida') tela.soltar('vida', corrida.x, corrida.y + .7);
@@ -532,7 +551,9 @@ function quadro(agora) {
       if (e.tipo === 'batida') { tela.soltar('estrela', corrida.x, .7); tela.tremor = 1; }
       if (e.tipo === 'fim') { espera = 1.1; registrarFim(); }
     }
-    placar();
+    placar(); mostrarAula();
+    if (corrida.fim) Musica.parar(); else Musica.tocar(idCenario(), 1 + Math.min(.15, corrida.dist / 8000));
+    if (corrida.completa) fimDaAula();
     if ((desdeGuardar += d) >= 1) { desdeGuardar = 0; guardarCorrida(); salvar(); } // para quando o aparelho fecha sem avisar
     if (corrida.fim && (espera -= d) <= 0) terminar();
   }
