@@ -1,0 +1,31 @@
+// Deixa o jogo abrir sem internet. Com conexão, usa sempre a versão do servidor e atualiza a cópia guardada;
+// por isso não há número de versão para trocar a cada mudança. Arquivo novo do jogo entra em ARQUIVOS.
+const COPIA = 'patas', FONTES = ['https://fonts.googleapis.com', 'https://fonts.gstatic.com'];
+const ARQUIVOS = [
+  '200.html', 'manifest.json', 'css/estilo.css', 'icones/icone-192.png',
+  'js/desenho.js', 'js/bichos.js', 'js/cenarios.js', 'js/corrida.js', 'js/tela.js', 'js/som.js', 'js/gestos.js',
+  'js/ranking.js', 'js/instalar.js', 'js/principal.js'
+];
+self.addEventListener('install', e => {
+  self.skipWaiting();
+  e.waitUntil(caches.open(COPIA).then(c => c.addAll(ARQUIVOS.map(a => new Request(a, { cache: 'reload' })))));
+});
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+
+const guardar = async (pedido, r) => { if (r.ok) await (await caches.open(COPIA)).put(pedido, r.clone()); return r; };
+async function daRede(pedido, chave) {
+  const rede = fetch(pedido).then(r => guardar(chave, r));
+  const copia = await caches.match(chave);
+  if (!copia) return rede;
+  // Conexão ruim: depois de 4 s, a cópia serve. A resposta que chegar mais tarde ainda atualiza a cópia.
+  return Promise.race([rede, new Promise(ok => setTimeout(ok, 4000, copia))]).catch(() => copia);
+}
+self.addEventListener('fetch', e => {
+  const p = e.request, u = new URL(p.url);
+  if (p.method !== 'GET') return;
+  // Toda página é o jogo; a cópia fica em um endereço só.
+  if (p.mode === 'navigate') { if (/\/(200\.html)?$/.test(u.pathname)) e.respondWith(daRede(p, new URL('200.html', self.registration.scope).href)); }
+  else if (u.origin === location.origin) e.respondWith(daRede(p, p));
+  // Fontes não mudam: a cópia vale sempre. O ranking, em outro endereço, nunca passa por aqui.
+  else if (FONTES.includes(u.origin)) e.respondWith(caches.match(p).then(c => c || fetch(p).then(r => guardar(p, r))));
+});

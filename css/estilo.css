@@ -14,6 +14,8 @@ button:active { transform: scale(.96) }
 .forte { background: var(--bola); font: 400 24px "Lilita One", sans-serif; min-height: 60px }
 .ficha { background: var(--tinta); color: #fff; border-radius: 99px; padding: 8px 16px; font-weight: 800; min-height: 44px; display: flex; align-items: center; gap: 6px }
 #saldo, #pausar { position: fixed; right: 16px; top: 16px }
+#instalar { position: fixed; right: 16px; top: 68px; background: var(--bola); color: #1f1838 }
+#instalacao ol { text-align: left; margin: 0; padding-left: 24px } #instalacao li { margin: 6px 0 } #instalacao p { color: var(--suave); font-size: 15px }
 #placar { position: fixed; left: 16px; top: 16px; right: 120px; display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; font-variant-numeric: tabular-nums }
 #vidas i { width: 20px; height: 18px; background: #ff5a6e; clip-path: path("M10 18C2 12 0 8 0 5a5 5 0 0 1 10-2a5 5 0 0 1 10 2c0 3-2 7-10 13z"); transition: transform .3s, background .3s }
 #vidas i.foi { background: #5a5273; transform: scale(.75) }
@@ -73,5 +75,5 @@ input { font: inherit; font-weight: 800; flex: 1 1 150px; min-height: 48px; padd
 }
 @media (max-width: 700px) { .dica { display: none } p { font-size: 15px } #castelo, #cenarios, #desafio { order: 1 } #cenarios { overflow-x: auto; min-width: 0; scrollbar-width: none } #cenarios button { flex: 0 0 39% } #menu .acoes { order: 2 } #frase { display: none } .forte { min-height: 54px } }
 @media (max-height: 520px) and (min-width: 701px) { #cenarios { overflow-x: auto; min-width: 0; scrollbar-width: none } #cenarios button { flex: 0 0 25% } #bichos { max-width: 240px; gap: 8px } #bichos button { width: 54px; height: 54px; border-radius: 14px } }
-@media (max-height: 520px) { h1, .dica, #frase, #recorde, #desafio { display: none } #ajuda { top: 72px } .painel { padding: 10px 14px; bottom: 8px } }
+@media (max-height: 520px) { #instalar { top: 16px; right: auto; left: 16px } h1, .dica, #frase, #recorde, #desafio { display: none } #ajuda { top: 72px } .painel { padding: 10px 14px; bottom: 8px } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }

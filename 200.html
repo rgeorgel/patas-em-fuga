@@ -4,10 +4,14 @@
 <title>Patas em Fuga</title>
 <meta name="claude:search" content="Jogo de corrida infinita em três pistas, no estilo Subway Surfers, com gato, cachorro, coelho, papagaio, raposa, morsa e tartaruga. A pessoa escolhe o bicho, cada um com um poder, desvia, pula e se abaixa, junta petiscos e troca por skins e acessórios. Desenho vetorial colorido em rua, casa, telhados, terra de gigantes com botas e formigas enormes, fundo do mar com tubarões e orcas e espaço com ETs e meteoros, ou no modo terror, num castelo com fantasmas e zumbis.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
-<link rel="stylesheet" href="css/estilo.css"></head><body>
+<link rel="stylesheet" href="css/estilo.css">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icones/icone-192.png"><link rel="apple-touch-icon" href="icones/apple-180.png">
+<meta name="theme-color" content="#1f1838"><meta name="description" content="Corra, pule e desvie com sete bichos, cada um com o seu poder.">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Patas em Fuga"></head><body>
 <canvas id="tela" role="img" aria-label="Rua do bairro com o bicho escolhido"></canvas>
 <h1 id="titulo">Patas em Fuga</h1>
 <div id="saldo" class="ficha">Petiscos: <span class="quanto"></span></div>
+<button id="instalar" class="ficha" hidden>Instalar app</button>
 
 <div id="placar" hidden>
   <div class="ficha" id="metros"></div><div class="ficha">Petiscos: <span id="pegos"></span></div>
@@ -53,6 +57,13 @@
   <ol id="r-lista"></ol>
 </section>
 
+<section id="instalacao" class="painel centro" hidden>
+  <h2>Instalar no iPhone</h2>
+  <ol><li>Abra esta página no Safari.</li><li>Toque em <b>Compartilhar</b>.</li><li>Escolha <b>Adicionar à Tela de Início</b>.</li></ol>
+  <p>No app, petiscos, skins e recordes começam do zero: o iPhone guarda os do Safari separados.</p>
+  <button id="i-voltar" class="forte">Entendi</button>
+</section>
+
 <section id="pausa" class="painel centro" hidden>
   <h2>Pausado</h2>
   <button id="continuar" class="forte">Continuar</button><button id="recomecar">Recomeçar</button><button id="sair">Trocar de bicho</button>
@@ -70,5 +81,5 @@
 </section>
 
 <script src="js/desenho.js"></script><script src="js/bichos.js"></script><script src="js/cenarios.js"></script>
-<script src="js/corrida.js"></script><script src="js/tela.js"></script><script src="js/som.js"></script><script src="js/gestos.js"></script><script src="js/ranking.js"></script><script src="js/principal.js"></script>
+<script src="js/corrida.js"></script><script src="js/tela.js"></script><script src="js/som.js"></script><script src="js/gestos.js"></script><script src="js/ranking.js"></script><script src="js/instalar.js"></script><script src="js/principal.js"></script>
 </body></html>

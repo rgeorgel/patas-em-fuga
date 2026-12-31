@@ -21,7 +21,7 @@ const acessorio = () => ACESSORIOS.find(a => a.id === salvo.usando);
 const roupa = () => ROUPAS.find(r => r.id === salvo.roupa);
 let estado = 'menu', corrida = new Corrida(bicho()), ultimo = 0, sobra = 0, guardados = 0;
 
-const cena = () => ({ cenario: cenario(), menu: ['menu', 'loja', 'ranking'].includes(estado), painel: $(estado)?.offsetTop, acessorio: acessorio(), roupa: roupa() });
+const cena = () => ({ cenario: cenario(), menu: ['menu', 'loja', 'ranking', 'instalacao'].includes(estado), painel: $(estado)?.offsetTop, acessorio: acessorio(), roupa: roupa() });
 
 const toque = matchMedia('(pointer: coarse)').matches;
 if (toque) $('ajuda').textContent = 'Deslize sem soltar para emendar movimentos. Dois toques usam o poder.';
@@ -31,12 +31,12 @@ const vibrar = tipo => { if (toque && TREMIDAS[tipo]) try { navigator.vibrate?.(
 
 function mostrar(novo) {
   estado = novo; gestos.limpar();
-  for (const id of ['menu', 'loja', 'ranking', 'pausa', 'fim']) $(id).hidden = id !== novo;
+  for (const id of ['menu', 'loja', 'ranking', 'instalacao', 'pausa', 'fim']) $(id).hidden = id !== novo;
   $('placar').hidden = novo !== 'jogando' && novo !== 'pausa';
   $('poder').hidden = novo !== 'jogando';
   $('pausar').hidden = novo !== 'jogando';
   $('ajuda').hidden = novo !== 'jogando' || corrida.dist > 90 || !!salvo.viuAjuda;
-  $('titulo').hidden = novo !== 'menu';
+  $('titulo').hidden = novo !== 'menu'; $('instalar').hidden = novo !== 'menu' || !Instalar.pode;
   $('saldo').hidden = novo !== 'menu' && novo !== 'loja';
   document.querySelectorAll('.quanto').forEach(e => e.textContent = salvo.petiscos);
 }
@@ -226,6 +226,8 @@ $('jogar').onclick = $('denovo').onclick = $('recomecar').onclick = comecar;
 $('pausar').onclick = pausar; $('continuar').onclick = continuar; $('sair').onclick = $('trocar').onclick = $('voltar').onclick = menu;
 $('abrir-loja').onclick = $('f-loja').onclick = () => { corrida = new Corrida(bicho()); mostrar('loja'); montarLoja(); $('voltar').focus({ preventScroll: true }); $('loja').scrollTop = 0; };
 $('abrir-ranking').onclick = () => abrirRanking(idCenario()); $('f-ver').onclick = () => abrirRanking(partida.cenario); $('r-voltar').onclick = menu;
+$('instalar').onclick = () => { if (!Instalar.pedir()) { mostrar('instalacao'); $('i-voltar').focus({ preventScroll: true }); } };
+$('i-voltar').onclick = menu; Instalar.mudou = () => { $('instalar').hidden = estado !== 'menu' || !Instalar.pode; };
 $('terror').onclick = () => {
   salvo.terror = !salvo.terror; salvar(); montarCenarios(); tela.pulinho = 1; Som.ligar(); Som.tocar(salvo.terror ? 'apagou' : 'pronto');
   if (salvo.terror) Som.tocar('fantasma');
@@ -241,7 +243,7 @@ addEventListener('keydown', e => {
     if (acao) { e.preventDefault(); if (!e.repeat) corrida.acao(acao); }
     if (k === 'Escape' || k === 'p') pausar();
   } else if (estado === 'pausa' && !e.repeat && (k === 'Escape' || k === 'p')) continuar();
-  else if ((estado === 'loja' || estado === 'ranking') && k === 'Escape') menu();
+  else if (['loja', 'ranking', 'instalacao'].includes(estado) && k === 'Escape') menu();
   else if (estado === 'menu') {
     if (acao === 'esquerda' || acao === 'direita') {
       const i = BICHOS.indexOf(ficha()), n = BICHOS.length;
