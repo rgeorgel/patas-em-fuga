@@ -2,7 +2,8 @@
 {
 const $ = id => document.getElementById(id);
 const CHAVE = 'corrida-dos-bichos';
-const salvo = { ...Conta.vazio(), terror: false, mudo: false };
+// compras é da conta do Google do aparelho, não da conta do jogo: sair não apaga.
+const salvo = { ...Conta.vazio(), terror: false, mudo: false, compras: [], ocultos: [] };
 try { Object.assign(salvo, JSON.parse(localStorage.getItem(CHAVE)) || {}); } catch { /* começa do zero */ }
 Conta.migrar(salvo);
 // Recordes antigos eram só por bicho; passam a valer para a rua.
@@ -23,7 +24,7 @@ const roupa = () => ROUPAS.find(r => r.id === salvo.roupa);
 let estado = 'menu', corrida = new Corrida(bicho()), ultimo = 0, sobra = 0, guardados = 0;
 
 // Telas em que o bicho fica parado, fora de uma corrida.
-const NO_MENU = ['menu', 'loja', 'ranking', 'conta', 'instalacao'];
+const NO_MENU = ['menu', 'loja', 'ranking', 'conta', 'instalacao', 'adulto'];
 const cena = () => ({ cenario: cenario(), menu: NO_MENU.includes(estado), painel: $(estado)?.offsetTop, acessorio: acessorio(), roupa: roupa() });
 
 const toque = matchMedia('(pointer: coarse)').matches;
@@ -93,14 +94,55 @@ function aVista(l) {
   const e = l.querySelector('[aria-pressed=true]');
   if (e) l.scrollLeft = e.offsetLeft - l.offsetLeft - (l.clientWidth - e.offsetWidth) / 2;
 }
+const meu = i => !i.preco || Conta.tem(salvo, i.chave) || Compras.tem(salvo, i.chave);
+// Compra reembolsada ou de outra conta: o bicho não continua vestido com ela.
+function tirarSemDono() {
+  for (const b of BICHOS) { const s = skinsDe(b).find(s => s.id === salvo.skins[b.id]); if (s && (s === SKIN_OURO ? !Compras.tem(salvo, `${b.id}:ouro`) : !meu({ preco: s.preco, chave: `${b.id}:${s.id}` }))) salvo.skins[b.id] = null; }
+  if (acessorio() && !meu({ preco: 1, chave: salvo.usando })) salvo.usando = null;
+  if (roupa() && !meu({ preco: 1, chave: salvo.roupa })) salvo.roupa = null;
+}
+// Pacotes pagos. Só aparecem quando a Play Store respondeu com os preços.
+function montarPacotes(aviso = '') {
+  const lista = PRODUTOS.filter(p => Compras.precos[p.id]), b = ficha();
+  $('pacotes').hidden = !lista.length; $('p-aviso').textContent = aviso;
+  $('produtos').innerHTML = lista.map(p => `<button ${Compras.comprou(salvo, p.id) ? 'disabled' : ''}><canvas width="160" height="160"></canvas><span><b>${p.nome}</b>${p.frase}</span><i></i></button>`).join('');
+  [...$('produtos').children].forEach((e, n) => {
+    const p = lista[n]; e.lastChild.textContent = Compras.comprou(salvo, p.id) ? 'É seu' : Compras.precos[p.id];
+    miniatura(e.firstChild, vestir(b, skinsDe(b).find(s => s.id === p.skin)), null, false, ROUPAS.find(r => r.id === p.roupa));
+    e.onclick = () => chamarAdulto(async () => {
+      abrirLoja(); montarPacotes('Abrindo a Play Store...'); $('produtos').inert = true;
+      let texto; try { texto = await Compras.comprar(salvo, p.id); } finally { $('produtos').inert = false; }
+      salvar(); if (Compras.comprou(salvo, p.id)) { Som.ligar(); Som.tocar('comprar'); }
+      if (estado === 'loja') { montarLoja(); montarPacotes(texto); }
+    }, abrirLoja);
+  });
+}
+// Antes de pagar ou de dar o email, uma conta que criança pequena não faz. Quem confere a idade de verdade é a Play Store.
+let respostaAdulto = 0, aoAcertar = null, aoDesistir = null;
+function chamarAdulto(acertou, desistiu) {
+  aoAcertar = acertou; aoDesistir = desistiu; mostrar('adulto'); perguntar(''); $('a-conta').focus({ preventScroll: true });
+}
+function perguntar(aviso) {
+  const [x, y] = [12, 6].map(m => m + Math.floor(Math.random() * 4)); respostaAdulto = x * y;
+  $('a-pergunta').textContent = `Para continuar, responda: quanto é ${x} × ${y}?`; $('a-conta').value = ''; $('a-aviso').textContent = aviso;
+}
+$('a-form').onsubmit = e => { e.preventDefault(); if (+$('a-conta').value === respostaAdulto) aoAcertar(); else { perguntar('Não é isso. Tente esta.'); $('a-conta').focus(); } };
+$('a-voltar').onclick = () => aoDesistir();
+// Ao abrir, ao entrar na conta e quando a Play Store avisa que algo mudou.
+let conferindo = null;
+const conferirCompras = () => conferindo ??= (async () => {
+  try { await Compras.atualizar(salvo); tirarSemDono(); salvar(); if (estado === 'menu') menu(); else if (estado === 'loja') montarLoja(); }
+  catch { /* sem Play Store agora: fica como estava */ } finally { conferindo = null; }
+})();
 function montarLoja() {
+  montarPacotes();
   const b = ficha(); $('l-conta').hidden = !!salvo.conta;
   // chave: o que fica guardado em salvo.itens. A skin original é sempre sua.
   const paraLoja = l => l.map(s => ({
     chave: `${b.id}:${s.id}`, nome: s.nome, preco: s.preco, ver: [vestir(b, s.id && s), null],
     usa: (salvo.skins[b.id] || null) === s.id, usar() { salvo.skins[b.id] = s.id; }, fixo: true
   }));
-  const skins = paraLoja([{ id: null, nome: 'Original', preco: 0 }, ...b.skins]), terror = paraLoja(SKINS_TERROR);
+  const skins = paraLoja([{ id: null, nome: 'Original', preco: 0 }, ...b.skins, ...(Compras.tem(salvo, `${b.id}:ouro`) ? [SKIN_OURO] : [])]), terror = paraLoja(SKINS_TERROR);
   $('loja').classList.toggle('assombrada', salvo.terror);
   $('t-terror').textContent = `Skins de terror de ${b.nome}`;
   const extras = ACESSORIOS.map(a => ({
@@ -120,14 +162,14 @@ function montarLoja() {
   $('t-skins').textContent = `Skins de ${b.nome}`;
   for (const [onde, lista] of [['skins', skins], ['s-terror', terror], ['roupas', roupas], ['itens', extras]]) {
     $(onde).innerHTML = lista.map(i => {
-      const tem = !i.preco || Conta.tem(salvo, i.chave), falta = i.preco - Conta.saldo(salvo);
+      const tem = meu(i), falta = i.preco - Conta.saldo(salvo);
       const texto = i.usa ? (i.fixo ? 'Em uso' : 'Tirar') : tem ? 'Usar' : falta > 0 ? `${i.preco} petiscos, faltam ${falta}` : `Trocar por ${i.preco}`;
       return `<button data-chave="${i.chave}" aria-pressed="${i.usa}" ${!tem && falta > 0 ? 'aria-disabled="true"' : ''}><canvas width="200" height="200"></canvas><b>${i.nome}</b><span>${texto}</span></button>`;
     }).join('');
     [...$(onde).children].forEach((e, n) => {
       const i = lista[n]; miniatura(e.firstChild, ...i.ver);
       e.onclick = () => {
-        if (i.preco && !Conta.tem(salvo, i.chave)) {
+        if (!meu(i)) {
           if (Conta.saldo(salvo) < i.preco) return;
           salvo.itens[i.chave] = i.preco; Som.ligar(); Som.tocar('comprar');
         }
@@ -139,13 +181,26 @@ function montarLoja() {
 }
 // Ranking: um top 10 por cenário. Sem conexão, mostra os recordes deste aparelho.
 let partida = null, visto = null; // partida: { id (promessa), cenario, bicho }; visto: cenário aberto na tela
-function linhasRanking(lista, ehMinha) {
+function linhasRanking(lista, ehMinha, cenario) {
   $('r-lista').replaceChildren(...lista.map((l, i) => {
     const li = document.createElement('li'), cv = document.createElement('canvas'), nome = document.createElement('span'), m = document.createElement('b'), n = document.createElement('i');
     cv.width = cv.height = 88; miniatura(cv, BICHOS.find(b => b.id === l.bicho) || BICHOS[0], null, true);
-    n.textContent = i + 1; nome.textContent = l.apelido; m.textContent = l.metros + ' m'; li.classList.toggle('eu', ehMinha(l));
-    li.append(n, cv, nome, m); return li;
+    n.textContent = l.lugar || i + 1; nome.textContent = l.apelido; m.textContent = l.metros + ' m'; li.classList.toggle('eu', ehMinha(l));
+    li.append(n, cv, nome, m);
+    if (cenario && !ehMinha(l)) li.append(botaoDenunciar(l.apelido, cenario));
+    return li;
   }));
+}
+// Dois toques: o primeiro pergunta, o segundo envia. Quem denunciou deixa de ver o apelido na hora.
+function botaoDenunciar(apelido, cenario) {
+  const b = document.createElement('button'); b.className = 'denunciar'; b.textContent = '⚑'; b.setAttribute('aria-label', `Denunciar o apelido ${apelido}`);
+  b.onclick = async () => {
+    if (!b.classList.contains('certeza')) { b.classList.add('certeza'); b.textContent = 'Denunciar?'; return; }
+    b.disabled = true; if (!salvo.jogador) { salvo.jogador = Ranking.novoJogador(); salvar(); }
+    try { await Ranking.denunciar(cenario, apelido, salvo.jogador); salvo.ocultos.push(apelido); salvar(); b.closest('li').remove(); $('r-aviso').textContent = 'Obrigado. Vamos olhar esse apelido.'; }
+    catch { b.disabled = false; $('r-aviso').textContent = 'Não deu para enviar. Tente de novo.'; }
+  };
+  return b;
 }
 async function verRanking(id) {
   visto = id;
@@ -158,7 +213,7 @@ async function verRanking(id) {
   if (visto !== id || estado !== 'ranking') return; // trocou de cenário ou saiu enquanto buscava
   if (top) {
     $('r-aviso').textContent = top.length ? '' : 'Ninguém correu aqui ainda. O primeiro lugar está livre!';
-    linhasRanking(top, l => l.apelido === salvo.apelido && l.metros === salvo.enviados[id]);
+    linhasRanking(top.map((l, i) => ({ ...l, lugar: i + 1 })).filter(l => !salvo.ocultos.includes(l.apelido)), l => l.apelido === salvo.apelido && l.metros === salvo.enviados[id], id);
   } else {
     const meus = BICHOS.map(b => ({ apelido: b.nome, bicho: b.id, metros: salvo.recordes[`${b.id}:${id}`] || 0 })).filter(l => l.metros).sort((a, b) => b.metros - a.metros);
     $('r-aviso').textContent = 'Ranking online fora do ar. ' + (meus.length ? 'Estes são os recordes deste aparelho.' : 'E ainda não há recordes neste aparelho.');
@@ -214,9 +269,9 @@ function sincronizar() {
   return enviando = (async () => {
     try {
       do {
-        outraVez = false; const antes = JSON.stringify([Conta.uso(salvo), salvo.itens, salvo.recordes]);
+        outraVez = false; const resumo = () => JSON.stringify([Conta.uso(salvo), salvo.itens, salvo.recordes, salvo.comprasConta]), antes = resumo();
         await Conta.sincronizar(salvo, () => NO_MENU.includes(estado)); salvar(); mostrarSaldo();
-        if (antes !== JSON.stringify([Conta.uso(salvo), salvo.itens, salvo.recordes])) { if (estado === 'menu') menu(); else if (estado === 'loja') montarLoja(); }
+        if (antes !== resumo()) { if (estado === 'menu') menu(); else if (estado === 'loja') montarLoja(); }
       } while (outraVez);
       return true;
     } catch (e) {
@@ -238,6 +293,7 @@ function montarConta() {
   $('c-r-senha').textContent = modo === 'nova' ? 'Nova senha (8 caracteres ou mais)' : nova ? 'Senha (8 caracteres ou mais)' : 'Senha';
   $('c-senha').autocomplete = modo === 'entrar' ? 'current-password' : 'new-password';
   $('c-enviar').textContent = m.enviar; $('c-trocar').textContent = m.trocar; $('c-esqueci').hidden = !m.esqueci; $('c-esqueci').textContent = m.esqueci || '';
+  $('c-f-excluir').hidden = true; $('c-excluir').hidden = $('c-sair').hidden = false; $('c-f-excluir').reset();
   $('c-aviso').textContent = '';
 }
 const irPara = novo => {
@@ -246,7 +302,11 @@ const irPara = novo => {
 };
 const abrirConta = () => { corrida = new Corrida(bicho()); modo = 'entrar'; mostrar('conta'); montarConta(); $('c-voltar').focus({ preventScroll: true }); };
 $('abrir-conta').onclick = $('l-conta').onclick = abrirConta;
-$('c-trocar').onclick = () => irPara(modo === 'entrar' ? 'criar' : 'entrar'); $('c-esqueci').onclick = () => irPara('esqueci');
+$('c-trocar').onclick = () => {
+  if (modo !== 'entrar') return irPara('entrar');
+  const criar = () => { mostrar('conta'); irPara('criar'); };
+  if (Nativo.app) chamarAdulto(criar, abrirConta); else criar(); // as lojas pedem um adulto antes de a criança dar o email
+}; $('c-esqueci').onclick = () => irPara('esqueci');
 $('c-form').onsubmit = async e => {
   e.preventDefault(); if ($('c-enviar').disabled) return;
   const botoes = ['c-enviar', 'c-trocar', 'c-esqueci', 'c-voltar'], travar = sim => botoes.forEach(b => $(b).disabled = sim);
@@ -259,7 +319,7 @@ $('c-form').onsubmit = async e => {
       await Conta.abrir(salvo, fez === 'nova' ? 'nova-senha' : fez, { entrar: { quem, senha }, criar: { nome: quem, email, senha }, nova: { email, codigo: $('c-codigo').value, senha } }[fez]);
       $('c-form').reset(); salvar();
       aviso = await sincronizar() ? { entrar: 'Tudo salvo na sua conta!', criar: 'Conta criada. Tudo salvo!', nova: 'Senha trocada. Você já entrou!' }[fez] : 'Você entrou, mas a conexão caiu. O progresso será salvo na próxima corrida.';
-      montarBichos(); montarCenarios(); escolher(salvo.bicho); montarConta(); tela.pulinho = 1; Som.ligar(); Som.tocar('comprar');
+      conferirCompras(); montarBichos(); montarCenarios(); escolher(salvo.bicho); montarConta(); tela.pulinho = 1; Som.ligar(); Som.tocar('comprar');
     }
   } catch (erro) { aviso = erro.codigo ? erro.message : 'Sem conexão. Tente de novo.'; }
   travar(false);
@@ -276,11 +336,22 @@ $('c-sair').onclick = async () => {
   chamarApi('conta/sair', 'POST', null, sessao).catch(() => { /* a sessão vence sozinha */ });
   Object.assign(salvo, Conta.vazio()); salvar(); menu();
 };
+const abrirExcluir = sim => { $('c-f-excluir').hidden = !sim; $('c-excluir').hidden = $('c-sair').hidden = sim; $('c-aviso').textContent = ''; $('c-f-excluir').reset(); $(sim ? 'c-x-senha' : 'c-excluir').focus(); };
+$('c-excluir').onclick = () => abrirExcluir(true); $('c-x-nao').onclick = () => abrirExcluir(false);
+$('c-f-excluir').onsubmit = async e => {
+  e.preventDefault(); if ($('c-x-sim').disabled) return;
+  const travar = sim => ['c-x-sim', 'c-x-nao', 'c-voltar'].forEach(b => $(b).disabled = sim);
+  travar(true); $('c-aviso').textContent = 'Um instante...';
+  try {
+    await Conta.excluir(salvo.conta.nome, $('c-x-senha').value);
+    Object.assign(salvo, Conta.vazio()); salvar(); travar(false); abrirConta(); $('c-aviso').textContent = 'Conta excluída.';
+  } catch (erro) { travar(false); $('c-aviso').textContent = erro.codigo === 401 ? 'A senha não confere.' : erro.codigo ? erro.message : 'Sem conexão. Tente de novo.'; }
+};
 $('c-voltar').onclick = () => { $('c-form').reset(); menu(); }; addEventListener('online', sincronizar);
 
 function comecar() {
   partida = { id: Ranking.comecar(idCenario()), cenario: idCenario(), bicho: ficha().id };
-  corrida = new Corrida(bicho(), Math.random, cenario().nivel); sobra = 0; guardados = 0; tela.particulas = []; Som.ligar(); Som.tocar('comecar');
+  corrida = new Corrida(bicho(), Math.random, Compras.dobro(salvo) ? { ...cenario().nivel, bonus: cenario().nivel.bonus * 2 } : cenario().nivel); sobra = 0; guardados = 0; tela.particulas = []; Som.ligar(); Som.tocar('comecar');
   $('vidas').innerHTML = '<i></i>'.repeat(corrida.vidas);
   mostrar('jogando'); placar(); document.activeElement?.blur();
 }
@@ -313,7 +384,8 @@ const som = () => { $('som').textContent = salvo.mudo ? 'Som desligado' : 'Som l
 
 $('jogar').onclick = $('denovo').onclick = $('recomecar').onclick = comecar;
 $('pausar').onclick = pausar; $('continuar').onclick = continuar; $('sair').onclick = $('trocar').onclick = $('voltar').onclick = menu;
-$('abrir-loja').onclick = $('f-loja').onclick = () => { corrida = new Corrida(bicho()); mostrar('loja'); montarLoja(); $('voltar').focus({ preventScroll: true }); $('loja').scrollTop = 0; };
+const abrirLoja = () => { corrida = new Corrida(bicho()); mostrar('loja'); montarLoja(); $('voltar').focus({ preventScroll: true }); $('loja').scrollTop = 0; };
+$('abrir-loja').onclick = $('f-loja').onclick = abrirLoja;
 $('abrir-ranking').onclick = () => abrirRanking(idCenario()); $('f-ver').onclick = () => abrirRanking(partida.cenario); $('r-voltar').onclick = menu;
 $('instalar').onclick = () => { if (!Instalar.pedir()) { mostrar('instalacao'); $('i-voltar').focus({ preventScroll: true }); } };
 $('i-voltar').onclick = menu; Instalar.mudou = () => { $('instalar').hidden = estado !== 'menu' || !Instalar.pode; };
@@ -324,6 +396,15 @@ $('terror').onclick = () => {
 $('poder').onclick = () => { if (!deslizou) corrida.acao('poder'); $('poder').blur(); };
 $('som').onclick = () => { salvo.mudo = !salvo.mudo; salvar(); som(); };
 
+// Escape no teclado e o botão voltar do Android. Devolve false quando não há para onde voltar.
+function voltar() {
+  if (estado === 'menu') return false;
+  if (estado === 'jogando') pausar();
+  else if (estado === 'adulto') aoDesistir();
+  else if (!$('c-voltar').disabled) { $('c-form').reset(); menu(); }
+  return true;
+}
+Nativo.aoVoltar(voltar);
 const TECLAS = { ArrowLeft: 'esquerda', a: 'esquerda', ArrowRight: 'direita', d: 'direita', ArrowUp: 'pular', w: 'pular', ' ': 'pular', ArrowDown: 'abaixar', s: 'abaixar', e: 'poder', Shift: 'poder', Enter: 'poder' };
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -332,7 +413,7 @@ addEventListener('keydown', e => {
     if (acao) { e.preventDefault(); if (!e.repeat) corrida.acao(acao); }
     if (k === 'Escape' || k === 'p') pausar();
   } else if (estado === 'pausa' && !e.repeat && (k === 'Escape' || k === 'p')) continuar();
-  else if (['loja', 'ranking', 'conta', 'instalacao'].includes(estado) && k === 'Escape' && !$('c-voltar').disabled) menu();
+  else if (k === 'Escape' && estado !== 'menu' && estado !== 'fim') voltar();
   else if (estado === 'menu') {
     if (acao === 'esquerda' || acao === 'direita') {
       const i = BICHOS.indexOf(ficha()), n = BICHOS.length;
@@ -384,5 +465,7 @@ function quadro(agora) {
   if (estado !== 'pausa') tela.desenhar(corrida, d, cena());
 }
 new ResizeObserver(() => { tela.ajustar(); tela.desenhar(corrida, 0, cena()); }).observe($('tela'));
-tela.ajustar(); som(); menu(); sincronizar(); requestAnimationFrame(quadro);
+tela.ajustar(); som(); menu(); sincronizar().then(conferirCompras);
+Compras.loja?.addListener('transactionUpdated', conferirCompras); // pagamento pendente aprovado, por exemplo
+Compras.buscarPrecos().then(() => { if (estado === 'loja') montarLoja(); }, () => { /* loja fora do ar: os pacotes não aparecem */ }); requestAnimationFrame(quadro);
 }

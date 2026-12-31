@@ -21,3 +21,11 @@ test('ícones do manifesto existem e têm o tamanho declarado', () => {
 test('o servidor entrega os arquivos do aplicativo', () => {
   for (const f of new Set([...guardados, 'sw.js', 'icones/x'].map(g => g.split('/')[0]))) assert.match(docker, new RegExp(`COPY [^\\n]*\\b${f.replace('.', '\\.')}`), f);
 });
+test('as páginas soltas também vão para o servidor e para o aplicativo, e nada vem de outro site', () => {
+  for (const p of ['privacidade.html', 'excluir-conta.html']) {
+    assert.ok(docker.includes(p), p); assert.ok(ler('app/preparar.js').includes(p), p);
+    for (const [, u] of ler(p).matchAll(/(?:src|href)="((?:js|css|icones)\/[^"]+)"/g)) assert.ok(fs.existsSync(path.join(raiz, u)), u);
+  }
+  for (const p of ['200.html', 'privacidade.html', 'excluir-conta.html', 'css/fontes.css']) assert.doesNotMatch(ler(p), /(?:src|href)="https?:|url\(https?:/, p);
+  for (const [, f] of ler('css/fontes.css').matchAll(/url\(\.\.\/([^)]+)\)/g)) assert.ok(guardados.includes(f), f);
+});

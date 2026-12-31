@@ -243,7 +243,10 @@ const SKINS_TERROR = [
   { id: 'vampiro', nome: 'Vampiro', preco: 5400, marca: null, capa: '#a3122b', dente: 'presas', iris: '#d3122a',
     cores: { corpo: '#b9afd0', escuro: '#2c2440', claro: '#efeaf8', coleira: '#e5383b', asa: '#2c2440', bico: '#5a4d72', pata: '#efeaf8' } }
 ];
-const skinsDe = b => [...b.skins, ...SKINS_TERROR];
+// Skin de quem apoia o jogo (js/compras.js): não se troca por petiscos.
+const SKIN_OURO = { id: 'ouro', nome: 'Ouro', marca: 'estrelas',
+  cores: { corpo: '#ffc933', escuro: '#d18f0a', claro: '#fff3c4', coleira: '#7b4bd6', asa: '#e8a817', bico: '#fff3c4', pata: '#d18f0a', casco: '#b87708', borda: '#fff3c4' } };
+const skinsDe = b => [...b.skins, ...SKINS_TERROR, SKIN_OURO];
 
 function desenharCapa(c, frente, t, cor) {
   const l = frente ? 34 : 27;

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Patas em Fuga</title>
 <meta name="claude:search" content="Jogo de corrida infinita em três pistas, no estilo Subway Surfers, com gato, cachorro, coelho, papagaio, raposa, morsa e tartaruga. A pessoa escolhe o bicho, cada um com um poder, desvia, pula e se abaixa, junta petiscos e troca por skins e acessórios. Desenho vetorial colorido em rua, casa, telhados, terra de gigantes com botas e formigas enormes, fundo do mar com tubarões e orcas e espaço com ETs e meteoros, ou no modo terror, num castelo com fantasmas e zumbis.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<link rel="stylesheet" href="css/fontes.css">
 <link rel="stylesheet" href="css/estilo.css">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icones/icone-192.png"><link rel="apple-touch-icon" href="icones/apple-180.png">
 <meta name="theme-color" content="#1f1838"><meta name="description" content="Corra, pule e desvie com sete bichos, cada um com o seu poder.">
@@ -38,12 +38,14 @@
   <p id="castelo" hidden></p>
   <div id="cenarios" role="group" aria-label="Escolha o cenário"></div>
   <p id="desafio"></p>
+  <p id="rodape"><a href="privacidade.html">Privacidade</a></p>
   <p class="dica">Setas ou deslize o dedo: lados para desviar, cima para pular, baixo para se abaixar. Tecla E usa o poder.</p>
 </section>
 
 <section id="loja" class="painel" hidden>
   <header><h2>Loja</h2><button id="voltar">Voltar</button></header>
   <button id="l-conta">Entre na sua conta para não perder seus itens</button>
+  <div class="secao" id="pacotes" hidden><h3>Pacotes</h3><p id="p-aviso" role="status"></p><div id="produtos"></div></div>
   <div class="secao"><h3 id="t-skins"></h3><div id="skins" class="itens"></div></div>
   <div class="secao terrores"><h3 id="t-terror"></h3><div id="s-terror" class="itens"></div></div>
   <div class="secao"><h3>Roupas</h3><div id="roupas" class="itens"></div></div>
@@ -73,6 +75,12 @@
   <div id="c-dentro">
     <p id="c-email-atual"></p><p>Seus petiscos, itens da loja e recordes são salvos sozinhos ao fim de cada corrida e a cada compra.</p>
     <button id="c-sair">Sair da conta</button>
+    <button id="c-excluir">Excluir conta</button>
+    <form id="c-f-excluir" hidden>
+      <p>Isto apaga para sempre sua conta, seus petiscos, itens, recordes e marcas no ranking. Compras feitas na Play Store continuam suas.</p>
+      <label>Digite sua senha para confirmar<input id="c-x-senha" type="password" required minlength="8" maxlength="100" autocomplete="current-password"></label>
+      <button id="c-x-sim" class="perigo">Excluir para sempre</button><button id="c-x-nao" type="button">Cancelar</button>
+    </form>
   </div>
   <p id="c-aviso" role="status"></p>
 </section>
@@ -82,6 +90,16 @@
   <ol><li>Abra esta página no Safari.</li><li>Toque em <b>Compartilhar</b>.</li><li>Escolha <b>Adicionar à Tela de Início</b>.</li></ol>
   <p>No app, o jogo começa do zero: o iPhone guarda os dados do Safari separados. Para levar petiscos, skins e recordes, entre na sua conta aqui e depois no app.</p>
   <button id="i-voltar" class="forte">Entendi</button>
+</section>
+
+<section id="adulto" class="painel centro" hidden>
+  <h2>Chame um adulto</h2>
+  <form id="a-form">
+    <label for="a-conta" id="a-pergunta"></label>
+    <input id="a-conta" inputmode="numeric" autocomplete="off" maxlength="4" required>
+    <p id="a-aviso" role="status"></p>
+    <button class="forte">Continuar</button><button id="a-voltar" type="button">Voltar</button>
+  </form>
 </section>
 
 <section id="pausa" class="painel centro" hidden>
@@ -100,6 +118,6 @@
   <div class="acoes"><button id="denovo" class="forte">Jogar de novo</button><button id="trocar">Trocar de bicho</button><button id="f-loja">Loja</button><button id="f-ver">Ranking</button></div>
 </section>
 
-<script src="js/desenho.js"></script><script src="js/bichos.js"></script><script src="js/cenarios.js"></script>
-<script src="js/corrida.js"></script><script src="js/tela.js"></script><script src="js/som.js"></script><script src="js/gestos.js"></script><script src="js/ranking.js"></script><script src="js/conta.js"></script><script src="js/instalar.js"></script><script src="js/principal.js"></script>
+<script src="js/nativo.js"></script><script src="js/desenho.js"></script><script src="js/bichos.js"></script><script src="js/cenarios.js"></script>
+<script src="js/corrida.js"></script><script src="js/tela.js"></script><script src="js/som.js"></script><script src="js/gestos.js"></script><script src="js/ranking.js"></script><script src="js/conta.js"></script><script src="js/compras.js"></script><script src="js/instalar.js"></script><script src="js/principal.js"></script>
 </body></html>

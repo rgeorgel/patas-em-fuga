@@ -26,6 +26,14 @@ public class Banco(NpgsqlDataSource fonte)
                 inicio  timestamptz not null default now()
             );
             create index if not exists partidas_inicio on partidas (inicio);
+
+            -- Quem denunciou qual apelido; cada jogador conta uma vez.
+            create table if not exists denuncias (
+                chave   text not null,
+                jogador uuid not null,
+                quando  timestamptz not null default now(),
+                primary key (chave, jogador)
+            );
             """);
         await c.ExecuteNonQueryAsync();
     }
@@ -64,6 +72,22 @@ public class Banco(NpgsqlDataSource fonte)
         var lista = new List<Linha>();
         while (await r.ReadAsync()) lista.Add(new(r.GetString(0), r.GetString(1), r.GetInt32(2)));
         return lista;
+    }
+
+    /// <summary>Anota a denúncia de um apelido que está no ranking; true se é a primeira dele.</summary>
+    public async Task<bool> Denunciar(string cenario, string apelido, Guid jogador)
+    {
+        await using var c = fonte.CreateCommand("""
+            with nova as (
+                insert into denuncias (chave, jogador) select $1, $3
+                 where exists (select 1 from recordes where cenario = $2 and lower(apelido) = $1)
+                on conflict do nothing returning chave)
+            select exists (select 1 from nova) and not exists (select 1 from denuncias where chave = $1)
+            """);
+        c.Parameters.AddWithValue(Regras.Chave(apelido));
+        c.Parameters.AddWithValue(cenario);
+        c.Parameters.AddWithValue(jogador);
+        return (bool)(await c.ExecuteScalarAsync())!;
     }
 
     /// <summary>Guarda só a melhor marca de cada jogador em cada cenário.</summary>

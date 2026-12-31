@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O mesmo céu de icones/mascara-512.png, para o desenho não ter borda. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient android:angle="270" android:startColor="#4AA3EB" android:endColor="#A3D8FA" />
+</shape>

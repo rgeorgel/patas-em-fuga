@@ -1,7 +1,7 @@
 const { test, assert } = require('./ajuda.js');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const ler = f => fs.readFileSync(path.join(__dirname, '../js', f), 'utf8');
-const { Conta } = vm.runInNewContext(ler('ranking.js') + ler('conta.js') + ';({ Conta })', { location: { hostname: 'x' }, crypto });
+const { Conta } = vm.runInNewContext(ler('nativo.js') + ler('ranking.js') + ler('conta.js') + ';({ Conta })', { location: { hostname: 'x' }, crypto });
 const novo = mais => ({ ...Conta.vazio(), ...mais }), resposta = mais => ({ outros: 0, itens: {}, marcas: {}, enviados: {}, uso: null, ...mais });
 
 test('progresso antigo continua com o mesmo saldo e os mesmos itens', () => {

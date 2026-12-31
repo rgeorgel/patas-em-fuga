@@ -18,7 +18,7 @@ test('corrida honesta nunca é mais rápida do que o servidor aceita', () => {
   }
 });
 
-const Ranking = (() => { const c = { location: { hostname: 'x' }, crypto }; return vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js/ranking.js'), 'utf8').replace(/RANKING_NO_AR = '.*'/, "RANKING_NO_AR = ''") + ';Ranking', c); })();
+const Ranking = (() => { const c = { location: { hostname: 'x' }, crypto }; return vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js/nativo.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '../js/ranking.js'), 'utf8').replace(/RANKING_NO_AR = '.*'/, "RANKING_NO_AR = ''") + ';Ranking', c); })();
 test('quem entra no top 10', () => {
   const cheio = Array.from({ length: 10 }, (_, i) => ({ metros: 1000 - i * 100 })); // último: 100
   assert.ok(Ranking.entra([], 5)); assert.ok(!Ranking.entra([], 0));

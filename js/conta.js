@@ -4,7 +4,7 @@
 // Como os ganhos só crescem, dá para reenviar ou juntar dois aparelhos sem contar nada duas vezes.
 const Conta = {
   // O que pertence a quem joga; sair da conta volta a isto.
-  vazio: () => ({ aparelho: Ranking.novoJogador(), ganhos: 0, outros: 0, itens: {}, recordes: {}, bicho: 'gato', cenario: 'rua', usando: null, roupa: null, skins: {}, apelido: '', jogador: null, enviados: {}, conta: null, usoEnviado: '' }),
+  vazio: () => ({ aparelho: Ranking.novoJogador(), ganhos: 0, outros: 0, itens: {}, recordes: {}, bicho: 'gato', cenario: 'rua', usando: null, roupa: null, skins: {}, apelido: '', jogador: null, enviados: {}, conta: null, usoEnviado: '', comprasConta: [] }),
   // Antes havia um saldo e uma lista de itens. O que já foi comprado fica, sem descontar de novo.
   migrar(salvo) {
     if (salvo.petiscos !== undefined) {
@@ -18,7 +18,7 @@ const Conta = {
   uso: s => ({ bicho: s.bicho, cenario: s.cenario, usando: s.usando, roupa: s.roupa, skins: s.skins }),
   // Junta a resposta do servidor. "trocar": pode mudar o bicho e a roupa em uso agora.
   unir(s, r, enviado, trocar) {
-    s.outros = r.outros; s.itens = { ...s.itens, ...r.itens }; s.enviados = r.enviados;
+    s.outros = r.outros; s.itens = { ...s.itens, ...r.itens }; s.enviados = r.enviados; s.comprasConta = r.compras || [];
     for (const [k, m] of Object.entries(r.marcas)) s.recordes[k] = Math.max(s.recordes[k] || 0, m);
     if (enviado) s.usoEnviado = enviado;
     else if (trocar && JSON.stringify(this.uso(s)) === s.usoEnviado) {
@@ -38,5 +38,6 @@ const Conta = {
     s.conta = { token: r.token, nome: r.nome, email: r.email }; s.jogador = r.jogador; s.apelido = r.nome; s.outros = 0;
     s.usoEnviado = nova ? '' : JSON.stringify(this.uso(s));
   },
+  excluir: (quem, senha) => chamarApi('conta/excluir', 'POST', { quem, senha }, null, 15000),
   pedirCodigo: email => chamarApi('conta/esqueci', 'POST', { email }, null, 15000)
 };

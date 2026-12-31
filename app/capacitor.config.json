@@ -1,0 +1,10 @@
+{
+  "appId": "ca.georgel.patas",
+  "appName": "Patas em Fuga",
+  "webDir": "www",
+  "backgroundColor": "#1f1838",
+  "zoomEnabled": false,
+  "plugins": {
+    "NativePurchases": { "autoFinishTransactions": false }
+  }
+}

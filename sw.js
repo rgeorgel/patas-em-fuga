@@ -1,10 +1,10 @@
 // Deixa o jogo abrir sem internet. Com conexão, usa sempre a versão do servidor e atualiza a cópia guardada;
 // por isso não há número de versão para trocar a cada mudança. Arquivo novo do jogo entra em ARQUIVOS.
-const COPIA = 'patas', FONTES = ['https://fonts.googleapis.com', 'https://fonts.gstatic.com'];
+const COPIA = 'patas';
 const ARQUIVOS = [
-  '200.html', 'manifest.json', 'css/estilo.css', 'icones/icone-192.png',
-  'js/desenho.js', 'js/bichos.js', 'js/cenarios.js', 'js/corrida.js', 'js/tela.js', 'js/som.js', 'js/gestos.js',
-  'js/ranking.js', 'js/conta.js', 'js/instalar.js', 'js/principal.js'
+  '200.html', 'manifest.json', 'css/fontes.css', 'css/estilo.css', 'fontes/lilita-one-400.woff2', 'fontes/nunito-600.woff2', 'fontes/nunito-800.woff2', 'icones/icone-192.png',
+  'js/nativo.js', 'js/desenho.js', 'js/bichos.js', 'js/cenarios.js', 'js/corrida.js', 'js/tela.js', 'js/som.js', 'js/gestos.js',
+  'js/ranking.js', 'js/conta.js', 'js/compras.js', 'js/instalar.js', 'js/principal.js'
 ];
 self.addEventListener('install', e => {
   self.skipWaiting();
@@ -26,6 +26,5 @@ self.addEventListener('fetch', e => {
   // Toda página é o jogo; a cópia fica em um endereço só.
   if (p.mode === 'navigate') { if (/\/(200\.html)?$/.test(u.pathname)) e.respondWith(daRede(p, new URL('200.html', self.registration.scope).href)); }
   else if (u.origin === location.origin) e.respondWith(daRede(p, p));
-  // Fontes não mudam: a cópia vale sempre. O ranking, em outro endereço, nunca passa por aqui.
-  else if (FONTES.includes(u.origin)) e.respondWith(caches.match(p).then(c => c || fetch(p).then(r => guardar(p, r))));
+  // O ranking, em outro endereço, nunca passa por aqui.
 });

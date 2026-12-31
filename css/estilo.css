@@ -1,11 +1,11 @@
-:root { color-scheme: light; --tinta: #1f1838; --bola: #dcf045; --papel: #fff; --leve: #efebfa; --suave: #5a5273 }
+:root { --cima: env(safe-area-inset-top, 0px); --baixo: env(safe-area-inset-bottom, 0px); --esq: env(safe-area-inset-left, 0px); --dir: env(safe-area-inset-right, 0px); color-scheme: light; --tinta: #1f1838; --bola: #dcf045; --papel: #fff; --leve: #efebfa; --suave: #5a5273 }
 * { box-sizing: border-box; min-width: 0 }
 [hidden] { display: none !important }
 html, body { height: 100% }
 body { margin: 0; overflow: hidden; background: #74c455; color: var(--tinta); font: 600 16px/1.4 Nunito, system-ui, sans-serif; user-select: none; -webkit-user-select: none }
 #tela { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none }
 h1, h2 { font-family: "Lilita One", "Arial Rounded MT Bold", sans-serif; font-weight: 400; line-height: 1.05; margin: 0 }
-h1 { position: fixed; left: 20px; top: 18px; max-width: calc(100% - 170px); font-size: clamp(30px, 5vw, 52px) }
+h1 { position: fixed; left: calc(20px + var(--esq)); top: calc(18px + var(--cima)); max-width: calc(100% - 170px); font-size: clamp(30px, 5vw, 52px) }
 h2 { font-size: 30px } h2 small { font: 600 16px Nunito, sans-serif; color: var(--suave) }
 p { margin: 4px 0 0 }
 button { font: inherit; font-weight: 800; color: var(--tinta); background: var(--leve); border: 0; border-radius: 14px; min-height: 48px; padding: 8px 18px; cursor: pointer; touch-action: manipulation }
@@ -14,12 +14,12 @@ button:active { transform: scale(.96) }
 .forte { background: var(--bola); font: 400 24px "Lilita One", sans-serif; min-height: 60px }
 .ficha { background: var(--tinta); color: #fff; border-radius: 99px; padding: 8px 16px; font-weight: 800; min-height: 44px; display: flex; align-items: center; gap: 6px }
 #abrir-conta, #c-titulo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-#saldo, #pausar { position: fixed; right: 16px; top: 16px }
+#saldo, #pausar { position: fixed; right: calc(16px + var(--dir)); top: calc(16px + var(--cima)) }
 #instalacao ol { text-align: left; margin: 0; padding-left: 24px } #instalacao li { margin: 6px 0 } #instalacao p { color: var(--suave); font-size: 15px }
-#placar { position: fixed; left: 16px; top: 16px; right: 120px; display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; font-variant-numeric: tabular-nums }
+#placar { position: fixed; left: calc(16px + var(--esq)); top: calc(16px + var(--cima)); right: calc(120px + var(--dir)); display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; font-variant-numeric: tabular-nums }
 #vidas i { width: 20px; height: 18px; background: #ff5a6e; clip-path: path("M10 18C2 12 0 8 0 5a5 5 0 0 1 10-2a5 5 0 0 1 10 2c0 3-2 7-10 13z"); transition: transform .3s, background .3s }
 #vidas i.foi { background: #5a5273; transform: scale(.75) }
-.painel { position: fixed; left: 50%; bottom: 16px; width: min(900px, calc(100% - 24px)); max-height: calc(100% - 32px); overflow-y: auto; transform: translateX(-50%); background: var(--papel); border-radius: 26px; padding: 18px 20px; animation: sobe .35s cubic-bezier(.2, 1.3, .4, 1) }
+.painel { position: fixed; left: 50%; bottom: calc(16px + var(--baixo)); width: min(900px, calc(100% - 24px - var(--esq) - var(--dir))); max-height: calc(100% - 32px - var(--cima) - var(--baixo)); overflow-y: auto; transform: translateX(-50%); background: var(--papel); border-radius: 26px; padding: 18px 20px; animation: sobe .35s cubic-bezier(.2, 1.3, .4, 1) }
 @keyframes sobe { from { transform: translate(-50%, 40px); opacity: 0 } }
 #menu { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 24px; align-items: center }
 #bichos { display: flex; flex-wrap: wrap; gap: 10px; max-width: 286px }
@@ -46,9 +46,15 @@ input { font: inherit; font-weight: 800; flex: 1 1 150px; min-height: 48px; padd
 #f-lugar { font: 400 22px "Lilita One", sans-serif } #f-lugar:empty, #r-aviso:empty { display: none }
 #conta { width: min(460px, calc(100% - 24px)) } #c-form, #c-dentro { display: grid; gap: 10px; margin-top: 8px } #c-form label { display: grid; gap: 4px; font-weight: 800 } #conta :is(p, small) { color: var(--suave); font-size: 14px; font-weight: 600 } #conta #c-aviso { color: var(--tinta); font-size: 16px; font-weight: 800; text-align: center } #c-aviso:empty { display: none }
 #l-conta { width: 100%; margin-top: 10px }
+#c-f-excluir, #a-form { display: grid; gap: 10px } #c-f-excluir label { display: grid; gap: 4px; font-weight: 800 } .perigo { background: #b3202a; color: #fff } #a-form input { text-align: center } #a-aviso:empty, #p-aviso:empty { display: none }
+#rodape { grid-column: 1 / -1; text-align: center; font-size: 14px; margin: 0; order: 3 } #rodape a { color: var(--suave); display: inline-block; padding: 6px 12px }
+#produtos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 10px; margin-top: 8px } #p-aviso { font-weight: 800 }
+#produtos button { display: grid; grid-template-columns: 72px 1fr auto; align-items: center; gap: 10px; padding: 8px 14px 8px 8px; text-align: left; line-height: 1.25; font-size: 14px; font-weight: 600 } #produtos button:disabled { cursor: default }
+#produtos canvas { width: 72px; height: 72px } #produtos b { display: block; font: 400 18px "Lilita One", sans-serif } #produtos i { font-style: normal; font-weight: 800; font-size: 16px; white-space: nowrap }
 #ranking { width: min(620px, calc(100% - 24px)); max-height: min(84%, 720px) } #r-aviso { text-align: center; margin: 14px 0 }
 #r-cenarios { display: flex; gap: 8px; margin-top: 10px; overflow-x: auto; scrollbar-width: none } #r-cenarios button { flex: 0 0 auto } #r-cenarios [aria-pressed=true] { background: var(--tinta); color: var(--papel) }
-#r-lista { list-style: none; margin: 10px 0 0; padding: 0 } #r-lista li { display: grid; grid-template-columns: 30px 44px 1fr auto; align-items: center; gap: 10px; padding: 1px 12px; border-radius: 14px }
+#r-lista { list-style: none; margin: 10px 0 0; padding: 0 } #r-lista li { display: grid; grid-template-columns: 30px 44px 1fr auto auto; align-items: center; gap: 10px; padding: 1px 12px; border-radius: 14px }
+#r-lista .denunciar { background: none; color: var(--suave); padding: 4px 10px; min-width: 44px } #r-lista .certeza { background: #b3202a; color: #fff }
 #r-lista canvas { width: 44px; height: 44px } #r-lista i { font: 400 20px "Lilita One", sans-serif; text-align: right } #r-lista span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap } #r-lista b { font-variant-numeric: tabular-nums }
 #r-lista li:nth-child(odd) { background: var(--leve) } #r-lista li.eu { background: var(--bola) } .terror #r-lista li.eu { color: #14102a }
 .noite h1 { color: #fff }
@@ -56,7 +62,7 @@ input { font: inherit; font-weight: 800; flex: 1 1 150px; min-height: 48px; padd
 #cenarios span { display: block; font-size: 13px; font-weight: 600 } #desafio { grid-column: 1 / -1; text-align: center; font-size: 15px }
 #cenarios [aria-pressed=true] { background: var(--tinta); color: #fff }
 .linha-poder { font-size: 15px } .linha-poder b { color: #b3246a }
-.poder { position: fixed; right: max(16px, env(safe-area-inset-right)); bottom: 20px; min-width: 176px; min-height: 68px; border-radius: 22px; color: #fff; border: 4px solid var(--tinta); display: grid; line-height: 1.2;
+.poder { position: fixed; right: max(16px, var(--dir)); bottom: calc(20px + var(--baixo)); min-width: 176px; min-height: 68px; border-radius: 22px; color: #fff; border: 4px solid var(--tinta); display: grid; line-height: 1.2;
   background: linear-gradient(90deg, #7b4bd6 var(--p, 0%), var(--tinta) var(--p, 0%)) }
 .poder b { font: 400 20px "Lilita One", sans-serif } .poder span { font-size: 14px }
 .poder.pronto { background: var(--bola); color: var(--tinta); animation: pulsa .7s infinite alternate ease-in-out }
@@ -69,13 +75,13 @@ input { font: inherit; font-weight: 800; flex: 1 1 150px; min-height: 48px; padd
 .terror .painel { --papel: #1d1733; --tinta: #f4efff; --leve: #382e5c; --suave: #bdb2de; --bola: #a5e65f; color: var(--tinta) }
 .terror .painel :is(.forte, [aria-pressed=true]:is(#bichos button, .itens button)) { color: #14102a }
 .terror .linha-poder b { color: #ff9ccf } .terror .acoes #terror { background: #6b1630; color: #fff }
-#ajuda { position: fixed; left: 50%; top: 128px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); border-radius: 18px; margin: 0; text-align: center; pointer-events: none }
+#ajuda { position: fixed; left: 50%; top: calc(128px + var(--cima)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); border-radius: 18px; margin: 0; text-align: center; pointer-events: none }
 @media (max-width: 700px) {
   #menu { grid-template-columns: auto 1fr; gap: 8px 14px } #menu .acoes { grid-column: 1 / -1; max-width: none } #bichos { grid-column: 1 / -1; max-width: none; flex-wrap: nowrap; gap: 6px; overflow-x: auto } .dados { grid-column: 1 / -1 }
-  #bichos button { flex: 1 0 42px; width: auto; height: 58px; border-radius: 14px } #bichos canvas { width: 100%; max-width: 64px; height: auto; margin: auto } .painel { padding: 14px; bottom: 12px } h2 { font-size: 26px }
+  #bichos button { flex: 1 0 42px; width: auto; height: 58px; border-radius: 14px } #bichos canvas { width: 100%; max-width: 64px; height: auto; margin: auto } .painel { padding: 14px; bottom: calc(12px + var(--baixo)) } h2 { font-size: 26px }
   .itens { grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)) } .itens canvas { width: 76px; height: 76px }
 }
 @media (max-width: 700px) { .dica { display: none } p { font-size: 15px } #castelo, #cenarios, #desafio { order: 1 } #cenarios { overflow-x: auto; min-width: 0; scrollbar-width: none } #cenarios button { flex: 0 0 39% } #menu .acoes { order: 2 } #frase { display: none } .forte { min-height: 54px } }
 @media (max-height: 520px) and (min-width: 701px) { #menu { column-gap: 14px } #menu .acoes { max-width: 236px; gap: 6px } #menu .acoes button:not(.forte) { padding: 4px 6px; font-size: 15px } #cenarios { overflow-x: auto; min-width: 0; scrollbar-width: none } #cenarios button { flex: 0 0 25% } #bichos { max-width: 240px; gap: 8px } #bichos button { width: 54px; height: 54px; border-radius: 14px } }
-@media (max-height: 520px) { #conta { max-height: calc(100% - 16px) } h1, .dica, #frase, #recorde, #desafio { display: none } #ajuda { top: 72px } .painel { padding: 10px 14px; bottom: 8px } }
+@media (max-height: 520px) { #conta { max-height: calc(100% - 16px - var(--cima) - var(--baixo)) } h1, .dica, #frase, #recorde, #desafio { display: none } #ajuda { top: calc(72px + var(--cima)) } .painel { padding: 10px 14px; bottom: calc(8px + var(--baixo)) } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }

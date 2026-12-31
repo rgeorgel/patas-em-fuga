@@ -39,6 +39,11 @@ services:
       Smtp__Host: mailpit
       Smtp__Porta: 1025
       Email__De: Patas em Fuga <jogo@exemplo.com>
+      Email__Denuncias: denuncias@exemplo.com
+      Google__Conta: ${GOOGLE_CONTA:-}
+      # Os testes trocam o Google por um servidor de mentira.
+      Google__Api: ${GOOGLE_API:-}
+      Google__Token: ${GOOGLE_TOKEN:-}
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/health/live"]
       interval: 10s

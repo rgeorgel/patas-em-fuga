@@ -20,6 +20,10 @@ services:
       Smtp__Usuario: ${SMTP_USUARIO:-resend}
       Smtp__Senha: ${SMTP_SENHA:-}
       Email__De: ${EMAIL_DE:-}
+      # Quem recebe o aviso de apelido denunciado. Vazio, a denúncia só fica no banco.
+      Email__Denuncias: ${EMAIL_DENUNCIAS:-}
+      # Compras no Android: JSON da conta de serviço do Google, em base64. Vazio, ficam desligadas.
+      Google__Conta: ${GOOGLE_CONTA:-}
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/health/live"]
       interval: 10s

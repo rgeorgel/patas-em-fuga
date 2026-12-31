@@ -1,7 +1,8 @@
 // Ranking online (a API fica em servidor/). Sem endereço ou sem resposta, o jogo segue só com os recordes do aparelho.
 // Endereço da API no ar, com https e sem barra no fim.
 const RANKING_NO_AR = 'https://api-patas.georgel.ca';
-const RANKING_URL = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:6700' : RANKING_NO_AR;
+// No aplicativo o endereço da página também é localhost, mas a API é a que está no ar.
+const RANKING_URL = !Nativo.app && ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:6700' : RANKING_NO_AR;
 
 // "sessao": token de quem entrou na conta.
 async function chamarApi(caminho, metodo, corpo, sessao, espera = 6000) {
@@ -23,6 +24,7 @@ const Ranking = {
   comecar(cenario) { return this.pedir(`${cenario}/partidas`, 'POST').then(d => d.partida, () => null); },
   enviar(cenario, marca) { return this.pedir(cenario, 'POST', marca); },
   entra(top, metros, enviado = 0) { return metros > enviado && metros > 0 && (top.length < 10 || metros > top[top.length - 1].metros); },
+  denunciar(cenario, apelido, jogador) { return this.pedir(`${cenario}/denuncias`, 'POST', { apelido, jogador }); },
   // Número sorteado que identifica o aparelho, sem nenhum dado da pessoa.
   novoJogador() {
     const h = [...crypto.getRandomValues(new Uint8Array(16))].map(n => n.toString(16).padStart(2, '0')).join('');

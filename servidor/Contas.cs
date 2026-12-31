@@ -15,10 +15,11 @@ public record Uso(string? Bicho, string? Cenario, string? Usando, string? Roupa,
 /// <param name="Marcas">Recorde por "bicho:cenário".</param>
 public record Progresso(Guid Aparelho, int Ganhos, Dictionary<string, int>? Itens, Dictionary<string, int>? Marcas, Uso? Uso);
 /// <param name="Outros">Petiscos juntados nos outros aparelhos da conta.</param>
-public record Estado(long Outros, Dictionary<string, int> Itens, Dictionary<string, int> Marcas, Dictionary<string, int> Enviados, Uso? Uso);
+/// <param name="Compras">Produtos da Play Store ligados à conta.</param>
+public record Estado(long Outros, Dictionary<string, int> Itens, Dictionary<string, int> Marcas, Dictionary<string, int> Enviados, Uso? Uso, string[] Compras);
 
 /// <summary>Contas dos jogadores. Da senha fica só o hash; do token de acesso, também.</summary>
-public class Contas(NpgsqlDataSource fonte, Correio correio, ILogger<Contas> log)
+public class Contas(NpgsqlDataSource fonte, Correio correio, Compras compras, ILogger<Contas> log)
 {
     private const int Voltas = 210_000; // PBKDF2 com SHA-512
     private static readonly string HashFalso = Embaralhar("ninguém");
@@ -105,7 +106,23 @@ public class Contas(NpgsqlDataSource fonte, Correio correio, ILogger<Contas> log
     /// <summary>Se ainda dá para tentar a senha desta conta agora.</summary>
     public bool PodeTentar(string quem) { using var vez = tentativas.AttemptAcquire(Regras.Chave(quem)); return vez.IsAcquired; }
 
-    public async Task<Sessao?> Entrar(string quem, string senha)
+    public async Task<Sessao?> Entrar(string quem, string senha) =>
+        await Conferir(quem, senha) is { } c ? new(await Abrir(c.Id), c.Nome, c.Email, c.Jogador) : null;
+
+    /// <summary>Apaga a conta e tudo o que é dela, inclusive as marcas no ranking. As compras só perdem a ligação com a conta.</summary>
+    public async Task<bool> Excluir(string quem, string senha)
+    {
+        if (await Conferir(quem, senha) is not { } conta) return false;
+        await using var c = Comando("""
+            with fora as (delete from contas where id = $1 returning jogador),
+                 marcas_dela as (delete from recordes where jogador in (select jogador from fora))
+            delete from denuncias where jogador in (select jogador from fora)
+            """, conta.Id);
+        await c.ExecuteNonQueryAsync();
+        return true;
+    }
+
+    private async Task<(Guid Id, string Nome, string Email, Guid Jogador)?> Conferir(string quem, string senha)
     {
         await using var c = Comando("select id, nome, email, jogador, senha from contas where chave = $1 or email = $1", Regras.Chave(quem));
         Guid id = default, jogador = default; string nome = "", email = "", hash = HashFalso; var achou = false;
@@ -113,7 +130,7 @@ public class Contas(NpgsqlDataSource fonte, Correio correio, ILogger<Contas> log
             if (achou = await r.ReadAsync())
                 (id, nome, email, jogador, hash) = (r.GetGuid(0), r.GetString(1), r.GetString(2), r.GetGuid(3), r.GetString(4));
         // Confere sempre: o tempo de resposta não conta se a conta existe.
-        return Confere(senha, hash) && achou ? new(await Abrir(id), nome, email, jogador) : null;
+        return Confere(senha, hash) && achou ? (id, nome, email, jogador) : null;
     }
 
     public bool PodePedirCodigo(string email) { using var vez = codigos.AttemptAcquire(email); return vez.IsAcquired; }
@@ -226,7 +243,7 @@ public class Contas(NpgsqlDataSource fonte, Correio correio, ILogger<Contas> log
         await using (var r = await c.ExecuteReaderAsync()) { await r.ReadAsync(); outros = r.GetInt64(0); uso = r.IsDBNull(1) ? null : r.GetString(1); }
         return new(outros, await Mapa("select item, preco from itens where conta = $1", conta), await Mapa("select chave, metros from marcas where conta = $1", conta),
             await Mapa("select cenario, metros from recordes where jogador = (select jogador from contas where id = $1)", conta),
-            uso is null ? null : JsonSerializer.Deserialize<Uso>(uso, JsonSerializerOptions.Web));
+            uso is null ? null : JsonSerializer.Deserialize<Uso>(uso, JsonSerializerOptions.Web), await compras.DaConta(conta));
     }
 
     private async Task<Dictionary<string, int>> Mapa(string sql, Guid conta)

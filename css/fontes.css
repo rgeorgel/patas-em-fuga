@@ -1,0 +1,4 @@
+/* Servidas daqui, e não do Google Fonts: abre sem internet e nenhum outro site fica sabendo quem joga. */
+@font-face { font-family: "Lilita One"; font-weight: 400; font-display: swap; src: url(../fontes/lilita-one-400.woff2) format("woff2") }
+@font-face { font-family: Nunito; font-weight: 600; font-display: swap; src: url(../fontes/nunito-600.woff2) format("woff2") }
+@font-face { font-family: Nunito; font-weight: 800; font-display: swap; src: url(../fontes/nunito-800.woff2) format("woff2") }

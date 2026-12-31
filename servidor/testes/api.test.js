@@ -87,7 +87,7 @@ test('junta o progresso de dois aparelhos sem contar duas vezes', async () => {
   const uso = { bicho: 'gato', cenario: 'mar', usando: null, roupa: null, skins: { gato: 'tigre' } };
   await comToken('/conta/progresso', { ...a, uso }, token);
   let r = await comToken('/conta/progresso', a, token);
-  assert.deepEqual(r.dados, { outros: 0, itens: { 'gato:tigre': 4500 }, marcas: { 'gato:rua': 700 }, enviados: {}, uso });
+  assert.deepEqual(r.dados, { outros: 0, itens: { 'gato:tigre': 4500 }, marcas: { 'gato:rua': 700 }, enviados: {}, uso, compras: [] });
   // O outro aparelho comprou o mesmo item por outro preço e correu menos.
   const b = vazio({ ganhos: 300, itens: { 'gato:tigre': 9, laco: 400 }, marcas: { 'gato:rua': 200, 'gato:mar': 50 } });
   r = await comToken('/conta/progresso', b, token);
@@ -172,4 +172,79 @@ test('pedir código não revela quem tem conta, e tem limite por email', async (
   assert.equal((await esqueci('x')).codigo, 400);
   const codigos = []; for (let i = 0; i < 5; i++) codigos.push((await esqueci('pipo@teste.com')).codigo);
   assert.deepEqual(codigos, [200, 200, 200, 200, 429]);
+});
+
+test('excluir a conta pede a senha e não deixa nada dela', async () => {
+  const jogador = crypto.randomUUID(), { token } = (await criar('Saiu', { jogador })).dados;
+  await comToken('/conta/progresso', vazio({ ganhos: 50, itens: { laco: 400 }, marcas: { 'gato:rua': 7 } }), token);
+  await pedir('/ranking/sala', marca(await antiga('sala'), { jogador, apelido: 'Saiu' }));
+  const excluir = (quem, senha) => pedir('/conta/excluir', { quem, senha }, `10.0.4.${++ips}`);
+  for (const [q, s] of [['saiu', 'senha-errada'], ['ninguem9', 'senha-boa-1'], ['saiu', null], [null, 'senha-boa-1']]) assert.equal((await excluir(q, s)).codigo, 401);
+  assert.equal((await comToken('/conta/progresso', vazio(), token)).codigo, 200, 'senha errada não apaga');
+  assert.equal((await excluir('SAIU@teste.com', 'senha-boa-1')).codigo, 200);
+  assert.equal((await comToken('/conta/progresso', vazio(), token)).codigo, 401);
+  assert.equal((await entrar('saiu', 'senha-boa-1')).codigo, 401);
+  assert.ok(!(await pedir('/ranking/sala')).dados.some(l => l.apelido === 'Saiu'));
+  for (const t of ['sessoes', 'aparelhos', 'itens', 'marcas']) assert.equal(sql(`select count(*) from ${t} where conta not in (select id from contas)`), '0', t);
+  assert.equal((await criar('Saiu')).codigo, 200, 'usuário e email ficam livres');
+});
+test('apelido com palavrão não entra, e nome inocente entra', async () => {
+  const p = await comecar('rua');
+  for (const apelido of ['merda', 'M3RDA', 'Mérdaaa', 'm e r d a', 'puta', 'PUUUTA', 'porrra', 'xCaralhox']) assert.match((await pedir('/ranking/rua', marca(p, { apelido }))).dados.erro, /não pode/, apelido);
+  assert.match((await criar('Merda1')).dados.erro, /não pode/);
+  for (const apelido of ['Computador', 'Enviado', 'Nazira', 'Cuca', 'Ana 2015', 'Pica-Pau']) assert.equal((await pedir('/ranking/rua', marca(await comecar('rua'), { apelido }))).codigo, 200, apelido);
+});
+test('denúncia de apelido conta uma vez por jogador e avisa por email só na primeira', async () => {
+  await pedir('/ranking/gigante', marca(await antiga('gigante'), { apelido: 'Chato Demais' }));
+  const denunciar = (apelido, jogador) => pedir('/ranking/gigante/denuncias', { apelido, jogador }), eu = crypto.randomUUID();
+  for (const j of [eu, eu, crypto.randomUUID()]) assert.equal((await denunciar('chato demais', j)).codigo, 200);
+  assert.equal((await denunciar('Nao Existe', eu)).codigo, 200);
+  assert.equal((await denunciar('<b>', eu)).codigo, 400);
+  assert.equal(sql("select string_agg(chave, ',') from denuncias"), 'chato demais,chato demais');
+  for (let i = 0; i < 50 && !(await emails('denuncias@exemplo.com')).length; i++) await new Promise(r => setTimeout(r, 100));
+  assert.equal((await emails('denuncias@exemplo.com')).length, 1);
+});
+test('o aplicativo Android pode usar a API', async () => {
+  const r = await fetch(URL + '/ranking/rua', { headers: { Origin: 'https://localhost' } });
+  assert.equal(r.headers.get('access-control-allow-origin'), 'https://localhost');
+});
+
+// O "Google" dos testes: o começo do token diz como está a compra.
+test('compra só vale se o Google confirmar, e acompanha a conta', async t => {
+  const pedidos = [], confirmadas = new Set(); let fora = false;
+  const google = require('node:http').createServer((q, r) => {
+    let corpo = ''; q.on('data', d => corpo += d); q.on('end', () => {
+      pedidos.push(q.method + ' ' + q.url);
+      const responde = (c, j) => { r.writeHead(c, { 'Content-Type': 'application/json' }); r.end(JSON.stringify(j)); };
+      if (fora) return responde(500, {});
+      if (q.url === '/token') return responde(new URLSearchParams(corpo).get('assertion')?.split('.').length === 3 ? 200 : 400, { access_token: 'acesso', expires_in: 3600 });
+      const [, produto, token, confirma] = q.url.match(/^\/androidpublisher\/v3\/applications\/ca\.georgel\.patas\/purchases\/products\/(\w+)\/tokens\/([\w-]+)(:acknowledge)?$/) || [];
+      if (q.headers.authorization !== 'Bearer acesso' || !token) return responde(401, {});
+      if (confirma) { confirmadas.add(token); return responde(200, {}); }
+      if (token.startsWith('falsa') || !token.endsWith(produto)) return responde(404, {});
+      responde(200, { purchaseState: { cancelada: 1, pendente: 2 }[token.split('-')[0]] ?? 0, acknowledgementState: +confirmadas.has(token) });
+    });
+  });
+  await new Promise(ok => google.listen(6797, ok)); t.after(() => { google.closeAllConnections(); google.close(); });
+  const comprar = (produto, tipo, sessao) => comToken('/compras', { produto, token: `${tipo}-compra-${produto}` }, sessao);
+  assert.equal((await comprar('apoiador', 'falsa')).codigo, 422);
+  assert.equal((await comprar('apoiador', 'cancelada')).codigo, 422);
+  assert.equal((await comprar('apoiador', 'pendente')).codigo, 409);
+  assert.equal((await comprar('milhao_de_petiscos', 'boa')).codigo, 400);
+  assert.equal((await comToken('/compras', { produto: 'apoiador', token: '../../x/y/z/w' })).codigo, 400);
+  assert.equal(sql('select count(*) from compras'), '0');
+
+  assert.equal((await comprar('apoiador', 'boa')).codigo, 200, 'sem conta também vale');
+  assert.ok(confirmadas.has('boa-compra-apoiador'));
+  const { token } = (await criar('Paga')).dados, outro = (await criar('Outro')).dados.token;
+  const daConta = async s => (await comToken('/conta/progresso', vazio(), s)).dados.compras;
+  assert.deepEqual(await daConta(token), []);
+  await comprar('apoiador', 'boa', token); await comprar('apoiador', 'boa', outro);
+  assert.deepEqual([await daConta(token), await daConta(outro)], [['apoiador'], []], 'fica com a primeira conta');
+  assert.equal(pedidos.filter(p => p.endsWith(':acknowledge')).length, 1); assert.equal(pedidos.filter(p => p === 'POST /token').length, 1);
+  assert.ok(!sql('select token from compras').includes('boa-compra'));
+  fora = true; assert.equal((await comprar('pacote_terror', 'boa', token)).codigo, 502); fora = false;
+  assert.deepEqual(await daConta(token), ['apoiador']);
+  assert.equal((await pedir('/conta/excluir', { quem: 'paga', senha: 'senha-boa-1' }, `10.0.4.${++ips}`)).codigo, 200);
+  assert.equal((await comprar('apoiador', 'boa', outro)).codigo, 200); assert.deepEqual(await daConta(outro), ['apoiador'], 'conta excluída solta a compra');
 });

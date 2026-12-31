@@ -35,12 +35,15 @@ Cada push na `main` atualiza os dois.
 | `GET /ranking/{cenario}` | top 10 |
 | `POST /ranking/{cenario}/partidas` | começa uma corrida, devolve `partida` |
 | `POST /ranking/{cenario}` | envia `partida, jogador, apelido, bicho, metros` |
+| `POST /ranking/{cenario}/denuncias` | `apelido, jogador`; denuncia um apelido |
 | `POST /conta/criar` | `nome, email, senha`; devolve o `token` da sessão |
 | `POST /conta/entrar` | `quem` (usuário ou email) e `senha`; devolve o `token` |
 | `POST /conta/esqueci` | `email`; manda o código |
 | `POST /conta/nova-senha` | `email, codigo, senha`; troca a senha e devolve o `token` |
 | `POST /conta/progresso` | com `Authorization: Bearer`; junta o progresso do aparelho e devolve o da conta |
 | `POST /conta/sair` | encerra a sessão |
+| `POST /conta/excluir` | `quem` e `senha`; apaga a conta e tudo o que é dela |
+| `POST /compras` | `produto, token`; confere uma compra da Play Store e, com sessão, liga à conta |
 | `GET /health`, `/health/live` | com e sem o banco |
 
 A API mede o tempo da corrida e recusa distâncias impossíveis para ele. Isso não impede quem simular uma corrida em tempo real.
@@ -60,23 +63,30 @@ O domínio de `EMAIL_DE` precisa estar verificado no Resend. Outro serviço: mud
 Sem isso, o jogo avisa que a troca por email não está ligada. Falhas de envio aparecem no log da `api`.
 Aqui na máquina os emails caem no Mailpit, em `http://localhost:6701`.
 
+### Compras e denúncias
+
+- `GOOGLE_CONTA` liga as compras do Android; o passo a passo está em `app/README.md`. Do token da compra fica só o hash.
+- `EMAIL_DENUNCIAS` recebe um aviso na primeira denúncia de cada apelido. Palavrões comuns já são recusados na entrada (`Improprio`, em `Regras.cs`).
+
 ## Manutenção
 
-Apagar uma conta e tudo o que é dela, a pedido do jogador:
+O jogador apaga a própria conta no jogo ou em `/excluir-conta.html`. Para apagar por ele:
 
 ```sql
 delete from recordes where jogador = (select jogador from contas where email = 'fulano@exemplo.com');
 delete from contas where email = 'fulano@exemplo.com';
 ```
 
-Apagar um apelido impróprio, no terminal do Postgres:
+Ver os apelidos denunciados e apagar um impróprio, no terminal do Postgres:
 
 ```sql
-delete from recordes where apelido = 'fulano';
+select chave, count(*) from denuncias group by chave order by 2 desc;
+delete from recordes where lower(apelido) = 'fulano';
+delete from denuncias where chave = 'fulano';
 ```
 
 O backup é o do próprio Postgres no Coolify.
 
 Testes (sobem um banco separado e o apagam no fim): `./testes/rodar.sh`
 
-Cenário ou bicho novo no jogo: inclua também em `Regras.cs`.
+Cenário, bicho ou pacote pago novo no jogo: inclua também em `Regras.cs`.

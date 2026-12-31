@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Excluir conta - Patas em Fuga</title>
+<link rel="stylesheet" href="css/fontes.css"><link rel="stylesheet" href="css/pagina.css"><link rel="icon" href="icones/icone-192.png">
+</head><body><main>
+<a class="volta" href="./">Voltar ao jogo</a>
+<h1>Excluir conta do Patas em Fuga</h1>
+<p>Isto apaga na hora, e para sempre: usuário, email, senha, petiscos, itens da loja, recordes, marcas no ranking e denúncias que você enviou.</p>
+<p>Compras feitas na Play Store não são apagadas: elas pertencem à sua conta do Google. Guardamos só o registro da compra, sem ligação com você.</p>
+<form id="form">
+  <label>Usuário ou email<input id="quem" required maxlength="254" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+  <label>Senha<input id="senha" type="password" required minlength="8" maxlength="100" autocomplete="current-password"></label>
+  <button id="enviar">Excluir para sempre</button>
+</form>
+<p id="aviso" role="status"></p>
+<p class="suave">Esqueceu a senha? No jogo, toque em Entrar e depois em Esqueci minha senha. Se não conseguir, escreva para <a href="mailto:jogo@georgel.ca">jogo@georgel.ca</a> usando o email da conta.</p>
+<p class="suave">Também dá para excluir dentro do jogo: toque no seu usuário e depois em Excluir conta.</p>
+</main>
+<script src="js/nativo.js"></script><script src="js/ranking.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+$('form').onsubmit = async e => {
+  e.preventDefault(); if ($('enviar').disabled) return;
+  if (!confirm('Excluir sua conta para sempre?')) return;
+  $('enviar').disabled = true; $('aviso').textContent = 'Um instante...';
+  try {
+    await chamarApi('conta/excluir', 'POST', { quem: $('quem').value.trim(), senha: $('senha').value }, null, 15000);
+    $('form').hidden = true; $('aviso').textContent = 'Pronto. Sua conta foi excluída.';
+  } catch (erro) { $('aviso').textContent = erro.codigo ? erro.message : 'Sem conexão. Tente de novo.'; }
+  $('enviar').disabled = false;
+};
+</script>
+</body></html>

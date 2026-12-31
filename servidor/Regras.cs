@@ -7,6 +7,9 @@ public static partial class Regras
     public static readonly HashSet<string> Cenarios = ["rua", "sala", "telhado", "castelo", "gigante", "mar", "espaco"];
     public static readonly HashSet<string> Bichos = ["gato", "cachorro", "coelho", "papagaio", "raposa", "morsa", "tartaruga"];
 
+    // O que a Play Store vende. Espelha PRODUTOS em js/compras.js.
+    public static readonly HashSet<string> Produtos = ["apoiador", "pacote_estelar", "pacote_terror", "pacote_guarda_roupa"];
+
     public const int MaximoMetros = 100_000;
 
     // A raposa em arrancada é o mais rápido que existe no jogo: 1,07 × 1,5.
@@ -34,6 +37,23 @@ public static partial class Regras
         catch (ArgumentException) { return null; } // Unicode quebrado
         return Permitido().IsMatch(texto) ? texto : null;
     }
+
+    // Em qualquer parte do apelido, e só quando é o apelido inteiro (dentro de outra palavra seriam inocentes).
+    private static readonly string[] Feias = ["caralho", "porra", "buceta", "boceta", "putinh", "putari", "foder", "fodase", "cuzao", "cuzinho", "merda", "piroca", "punhet", "xoxota",
+        "arrombad", "vagabund", "nazista", "hitler", "estupr", "pedofil", "porno", "fuck", "shit", "bitch", "nigger", "nigga", "faggot"];
+    private static readonly HashSet<string> FeiasInteiras = ["cu", "puta", "puto", "pica", "viado", "bosta", "sexo", "anal", "penis", "vagina", "nazi", "fdp", "vsf", "vtnc", "pqp", "cunt", "sex", "porn"];
+
+    /// <summary>Se o apelido tem palavrão, mesmo com acento, número no lugar de letra ou letra repetida. Não pega tudo: para o resto há a denúncia.</summary>
+    public static bool Improprio(string apelido)
+    {
+        // Acentos à mão: na imagem Alpine o .NET roda sem os dados de idioma, e Normalize não os separa.
+        const string de = "áàâãäéèêëíìîïóòôõöúùûüçñ013457", para = "aaaaaeeeeiiiiooooouuuucnoieast";
+        var letras = new string(apelido.ToLowerInvariant().Select(c => de.IndexOf(c) is >= 0 and var i ? para[i] : c).Where(c => c is >= 'a' and <= 'z').ToArray());
+        return new[] { letras, Repetidas().Replace(letras, "$1$1"), Repetidas().Replace(letras, "$1") }.Any(t => FeiasInteiras.Contains(t) || Feias.Any(t.Contains));
+    }
+
+    /// <summary>Token de compra da Play Store: letras, números e alguns sinais.</summary>
+    public static bool TokenDeCompra(string? texto) => texto is not null && FormaDeToken().IsMatch(texto);
 
     /// <summary>Nome de usuário (3 a 12 letras, números, _ ou -, sem espaço), ou null se não serve.</summary>
     public static string? Usuario(string? texto) => Apelido(texto) is { Length: >= 3 } nome && !nome.Contains(' ') ? nome : null;
@@ -66,6 +86,8 @@ public static partial class Regras
 
     [GeneratedRegex(@"\A[a-z0-9:_-]{1,40}\z")] private static partial Regex Codigo();
     [GeneratedRegex(@"\A[^\s@\p{C}]{1,64}@[^\s@\p{C}]+\.[^\s@.\p{C}]{2,}\z")] private static partial Regex FormaDeEmail();
+    [GeneratedRegex(@"(.)\1+")] private static partial Regex Repetidas();
+    [GeneratedRegex(@"\A[A-Za-z0-9._~-]{10,1500}\z")] private static partial Regex FormaDeToken();
     [GeneratedRegex(@"\s+")] private static partial Regex Espacos();
     [GeneratedRegex(@"\A[\p{L}\p{Nd} _-]{2,12}\z")] private static partial Regex Permitido();
 }
