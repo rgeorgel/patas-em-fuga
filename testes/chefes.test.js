@@ -1,4 +1,4 @@
-const { test, assert, Corrida, REGRAS, BONUS, COMBO, CHEFE, CENARIOS, BICHOS, GATO, sorteio, jogar, telaFalsa } = require('./ajuda.js');
+const { test, assert, Corrida, REGRAS, BONUS, COMBO, CHEFE, forcaDoChefe, CENARIOS, BICHOS, GATO, sorteio, jogar, telaFalsa } = require('./ajuda.js');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const vazia = (bicho = GATO, nivel) => { const j = new Corrida(bicho, sorteio(3), nivel); j.itens = []; j.proxima = 1e6; return j; };
 const rodar = (j, s, f) => { for (let i = 0; i < s * 120; i++) { j.passoDe(1 / 120); f?.(j); } return j; };
@@ -41,7 +41,7 @@ test('chefe chega em pista limpa a cada 1.000 m, dá tempo de reagir e paga o pr
       j.vidas = 9; const extra = j.extra; j.passoDe(1 / 120);
       for (const e of j.eventos.splice(0)) {
         if (e.tipo === 'chefe') chegou.push(j.dist);
-        if (e.tipo === 'ataque') { assert.ok(j.chefe.plano.pistas.some(t => t !== 'desviar'), 'sem saída'); menor = Math.min(menor, CHEFE.aviso + CHEFE.longe); }
+        if (e.tipo === 'ataque') { assert.ok(j.chefe.plano.pistas.some(t => t !== 'desviar'), 'sem saída'); menor = Math.min(menor, forcaDoChefe(j.chefe.n).aviso + CHEFE.longe); }
         if (e.tipo === 'venceu') { assert.ok(j.extra >= extra + CHEFE.premio); antes = j.dist; }
       }
       if (j.chefe?.fase === 'ataca') assert.ok(j.itens.every(o => o.chefe || o.z <= j.chefe.z + 1 || ['petisco', 'bonus'].includes(o.tipo)), `${id}: linha comum atrás do chefe`);
@@ -49,6 +49,18 @@ test('chefe chega em pista limpa a cada 1.000 m, dá tempo de reagir e paga o pr
       for (const o of j.itens) if (!o.conferido) { o.conferido = true; if (!o.chefe && ['pular', 'abaixar', 'desviar'].includes(o.tipo) && j.dist > 100) assert.ok(o.z > 40, `${id}: ${o.tipo} nasceu a ${o.z} m`); }
     }
     assert.equal(chegou.length, 2, `${id} ${b.id}`); assert.ok(chegou.every((d, i) => Math.abs(d - (i + 1) * 1000) < 70)); assert.equal(j.chefes, 2);
+  }
+});
+test('cada volta do chefe é mais difícil que a anterior, em todo cenário, e sempre tem saída', () => {
+  for (let n = 1; n < 5; n++) {
+    const a = forcaDoChefe(n), b = forcaDoChefe(n + 1);
+    assert.ok(b.ondas > a.ondas && b.aviso < a.aviso && b.entre < a.entre && b.naLivre > a.naLivre, `volta ${n + 1}`);
+  }
+  for (let n = 1; n < 30; n++) { const f = forcaDoChefe(n); assert.ok(f.entre >= f.aviso + CHEFE.longe && f.aviso + CHEFE.longe > .9, `volta ${n}`); }
+  for (const [id, k] of Object.entries(CENARIOS)) for (const b of BICHOS) for (let n = 1; n <= 6; n++) for (let s = 1; s <= 5; s++) {
+    // Só a luta: começa logo antes da marca e para assim que o chefe perde.
+    const j = jogar(b, s * 7919, n * 1000 + 900, false, k.nivel, n * 1000 - 20);
+    assert.equal(j.chefes, 1, `${id} ${b.id} volta ${n}, semente ${s}: ${j.dist | 0} m`); assert.ok(j.vidas >= REGRAS.vidas, `${id} ${b.id} volta ${n}, semente ${s}: bateu`);
   }
 });
 test('quem não reage ao chefe apanha, e quem tem poder passa por cima', () => {

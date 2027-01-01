@@ -22,9 +22,16 @@ const BONUS = { escudo: { nome: 'Escudo' }, dobro: { nome: 'Em dobro', dura: 8 }
 const ENTRE_BONUS = { primeiro: 150, de: 260, ate: 460 };
 // Petiscos seguidos valem mais. A sequência acaba numa batida ou após "dura" segundos sem pegar nenhum.
 const COMBO = { dura: 5, niveis: [[80, 2], [30, 1.5]] };
-// Chefe: a cada tantos metros ele fica à frente e ataca em ondas. Avisa por "aviso" segundos, solta, e o ataque leva "longe" segundos até o bicho.
+// Chefe: a cada tantos metros ele fica à frente e ataca em ondas. Avisa por alguns segundos (ver forcaDoChefe), solta, e o ataque leva "longe" segundos até o bicho.
 // Os ataques são obstáculos comuns (com chefe: true, para o desenho), então os poderes funcionam contra eles. O visual está em js/chefes.js.
-const CHEFE = { cada: 1000, longe: .55, aviso: .7, premio: 20, saida: 1.6 };
+const CHEFE = { cada: 1000, longe: .55, premio: 20, saida: 1.6 };
+// Cada volta do chefe (n = 1 aos 1.000 m, 2 aos 2.000 m...) é mais difícil, até o teto na quinta. Vale para todos os cenários.
+// ondas: quantos ataques. aviso: segundos para reagir antes de soltar. entre: segundos de uma onda à outra, nunca menos que
+// aviso + longe, para um ataque chegar antes de o outro ser anunciado. naLivre: chance de a pista livre também pedir pulo ou abaixada.
+const forcaDoChefe = n => {
+  const i = Math.max(0, Math.min(4, n - 1));
+  return { ondas: 6 + i * 2, aviso: .7 - i * .07, entre: 1.43 - i * .11, naLivre: i && .2 + i * .16 };
+};
 const REGRAS = { vidas: 3, maxVidas: 7, gravidade: 14.5, inicial: 9.5, maxima: 20, limite: 26, aceleracao: 75, visao: 46, tempoAbaixado: .65, protecao: 1.7 };
 
 // O que cada poder faz ao começar. O efeito contínuo fica em passoDe, passa e bater.
@@ -138,12 +145,12 @@ class Corrida {
       const m = this.dist + this.proxima;
       if (m < this.proxChefe) { this.novaLinha(); continue; }
       const n = Math.floor(m / CHEFE.cada); this.proxChefe = (n + 1) * CHEFE.cada;
-      this.chefe = { n, fase: 'chega', z: this.proxima, x: 0, t: 0, onda: 0, ondas: Math.min(9, 5 + n), plano: null, soltou: false };
+      this.chefe = { n, fase: 'chega', z: this.proxima, x: 0, t: 0, onda: 0, ondas: forcaDoChefe(n).ondas, plano: null, soltou: false };
       this.avisar('chefe');
     }
   }
   passoChefe(d, v) {
-    const k = this.chefe, c = this.cruzeiro, r = this.sorteio;
+    const k = this.chefe, c = this.cruzeiro, r = this.sorteio, forca = forcaDoChefe(k.n);
     if (k.fase === 'sai') { if ((k.t += d) > CHEFE.saida) this.chefe = null; return; }
     k.z = Math.max(c * CHEFE.longe, k.fase === 'chega' ? this.proxima : 0);
     k.x += ((k.plano?.mira ?? 0) * .7 - k.x) * Math.min(1, d * 6);
@@ -153,17 +160,17 @@ class Corrida {
     if (!k.plano) {
       // Ou uma onda na pista toda (pular ou abaixar), ou fecha a pista do bicho e mais uma.
       const s = r(), todas = s < .25 ? 'pular' : s < .5 ? 'abaixar' : null, outras = [-1, 0, 1].filter(p => p !== this.pista), livre = outras[Math.floor(r() * 2)];
-      const naLivre = k.n > 1 && r() < .35 ? (r() < .5 ? 'pular' : 'abaixar') : null;
+      const naLivre = r() < forca.naLivre ? (r() < .5 ? 'pular' : 'abaixar') : null;
       k.plano = { mira: todas ? 0 : this.pista, livre: todas ? this.pista : livre, pistas: [-1, 0, 1].map(p => todas || (p === livre ? naLivre : 'desviar')) };
       this.avisar('trava');
     }
-    if (!k.soltou && k.t >= CHEFE.aviso) {
+    if (!k.soltou && k.t >= forca.aviso) {
       k.soltou = true; this.avisar('ataque');
       const { livre, pistas } = k.plano, naLivre = pistas[livre + 1];
       pistas.forEach((tipo, i) => { if (tipo) this.itens.push({ tipo, pista: i - 1, z: k.z, y: 0, variante: 0, chefe: true }); });
       for (const i of [-1, 0, 1]) this.itens.push({ tipo: 'petisco', pista: livre, z: k.z + i * c * .09, y: naLivre === 'pular' ? 1.05 - Math.abs(i) * .24 : .25 });
     }
-    if (k.t < Math.max(1.15, 1.5 - k.n * .07)) return;
+    if (k.t < forca.entre) return;
     k.t = 0; k.plano = null; k.soltou = false;
     if (++k.onda < k.ondas) return;
     // Venceu: prêmio na hora, uma trilha de petiscos e um item, até as linhas de sempre voltarem.
@@ -311,4 +318,4 @@ class Corrida {
     if (this.vidas <= 0) { this.fim = true; this.tPoder = 0; this.pista = Math.round(this.x); this.avisar('fim'); }
   }
 }
-if (typeof module !== 'undefined') module.exports = { Corrida, REGRAS, PODERES, MONSTROS, BONUS, COMBO, CHEFE };
+if (typeof module !== 'undefined') module.exports = { Corrida, REGRAS, PODERES, MONSTROS, BONUS, COMBO, CHEFE, forcaDoChefe };

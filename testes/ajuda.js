@@ -1,6 +1,6 @@
 // Peças comuns dos testes: fichas de verdade e um jogador automático.
 const test = require('node:test'), assert = require('node:assert');
-const { Corrida, REGRAS, PODERES, MONSTROS, BONUS, COMBO, CHEFE } = require('../js/corrida.js');
+const { Corrida, REGRAS, PODERES, MONSTROS, BONUS, COMBO, CHEFE, forcaDoChefe } = require('../js/corrida.js');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 // Lê as fichas de verdade: todo bicho novo entra nos testes sozinho.
 const ler = f => fs.readFileSync(path.join(__dirname, '../js', f), 'utf8');
@@ -9,9 +9,10 @@ const GATO = BICHOS[0];
 const sorteio = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
 // Jogador automático: usa só as mesmas ações de quem joga.
-function jogar(bicho, semente, metros, comPoder, nivel) {
+function jogar(bicho, semente, metros, comPoder, nivel, inicio) {
   const j = new Corrida(bicho, sorteio(semente), nivel);
-  for (let i = 0; i < 1e6 && j.dist < metros && !j.fim; i++) {
+  if (inicio) Object.assign(j, { dist: inicio, proxChefe: Math.ceil(inicio / CHEFE.cada) * CHEFE.cada, itens: [], proxima: 30 });
+  for (let i = 0; i < 1e6 && j.dist < metros && !j.fim && !(inicio && j.chefes); i++) {
     const obs = i % 12 ? [] : j.itens.filter(o => !['petisco', 'bonus'].includes(o.tipo) && !o.voa && o.z > -(o.comp / 2 || .34)).sort((a, b) => a.z - b.z);
     if (obs.length) {
       const especial = ['buraco', 'rolar'].includes(obs[0].tipo), borda = obs[0].z - (obs[0].comp || 0) / 2, v = j.velocidade;
@@ -59,7 +60,7 @@ function percursos(id, parte) {
     }
   });
 }
-module.exports = { test, assert, Corrida, REGRAS, PODERES, MONSTROS, BONUS, COMBO, CHEFE, skinsDe, CENARIOS, BICHOS, ORELHAS, RABOS, MARCAS, PETISCOS, GATO, sorteio, jogar, percursos, livres };
+module.exports = { test, assert, Corrida, REGRAS, PODERES, MONSTROS, BONUS, COMBO, CHEFE, forcaDoChefe, skinsDe, CENARIOS, BICHOS, ORELHAS, RABOS, MARCAS, PETISCOS, GATO, sorteio, jogar, percursos, livres };
 
 // Desenha uma corrida inteira num canvas falso, tão exigente quanto o do navegador.
 function telaFalsa() {
