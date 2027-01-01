@@ -29,7 +29,7 @@ const roupa = () => ROUPAS.find(r => r.id === salvo.roupa);
 let estado = 'menu', corrida = new Corrida(bicho()), ultimo = 0, sobra = 0, guardados = 0;
 
 // Telas em que o bicho fica parado, fora de uma corrida.
-const NO_MENU = ['menu', 'missoes', 'album', 'convite', 'loja', 'ranking', 'conta', 'instalacao', 'adulto'];
+const NO_MENU = ['menu', 'casinha', 'missoes', 'album', 'convite', 'loja', 'ranking', 'conta', 'instalacao', 'adulto'];
 const cena = () => ({ cenario: cenarioDe(aqui()), portal: portal(), menu: NO_MENU.includes(estado), painel: $(estado)?.offsetTop, acessorio: acessorio(), roupa: roupa() });
 
 const toque = matchMedia('(pointer: coarse)').matches;
@@ -70,7 +70,7 @@ function mostrar(novo) {
   $('pausar').hidden = novo !== 'jogando';
   $('ajuda').hidden = $('ja-sei').hidden = novo !== 'jogando' || !ensinando(); mostrarAula();
   $('titulo').hidden = novo !== 'menu'; $('instalar').hidden = novo !== 'menu' || !Instalar.pode;
-  $('saldo').hidden = novo !== 'menu' && novo !== 'loja';
+  $('saldo').hidden = !['menu', 'loja', 'casinha'].includes(novo);
   $('abrir-conta').hidden = novo !== 'menu'; $('abrir-conta').textContent = salvo.conta?.nome || 'Entrar';
   mostrarSaldo(); if (novo === 'menu') contarNoMenu();
 }
@@ -263,6 +263,41 @@ function abrirMissoes() {
   };
   $('m-voltar').focus({ preventScroll: true });
 }
+// Casinha (js/casinha.js): os bichos à solta num quarto que se decora com petiscos.
+let quarto = null, telaCasa = null, lugar = 'cama';
+const cenaCasa = () => ({ moveis: Casa.quarto(salvo), fichas: quarto.fichas, painel: $('casinha').offsetTop - 12, vestido: salvo.bicho, acessorio: acessorio(), roupa: roupa() });
+const pintar = d => { if (estado === 'casinha') telaCasa.desenhar(quarto, d, cenaCasa()); else tela.desenhar(corrida, d, cena()); };
+const DICA_CASA = 'Toque em um bicho para fazer carinho.';
+function abrirCasinha() {
+  corrida = new Corrida(bicho()); quarto = new Quarto(BICHOS.map(b => b.id)); quarto.fichas = Object.fromEntries(BICHOS.map(b => [b.id, bicho(b)])); telaCasa = new TelaCasa(tela);
+  mostrar('casinha'); decorar(false); $('ca-aviso').textContent = DICA_CASA; $('ca-voltar').focus({ preventScroll: true });
+}
+function decorar(sim) { $('ca-moveis').hidden = !sim; $('ca-aviso').hidden = sim; $('ca-decorar').setAttribute('aria-expanded', sim); if (sim) montarMoveis(); }
+function montarMoveis() {
+  $('ca-lugares').innerHTML = Object.entries(LUGARES).map(([id, l]) => `<button data-id="${id}" aria-pressed="${id === lugar}">${l.nome}</button>`).join('');
+  for (const e of $('ca-lugares').children) e.onclick = () => { lugar = e.dataset.id; montarMoveis(); $('casinha').scrollTop = 0; $('ca-lugares').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); };
+  aVista($('ca-lugares'));
+  const lista = MOVEIS.filter(m => m.lugar === lugar), usado = Casa.movel(salvo, lugar), saldo = Conta.saldo(salvo);
+  $('ca-lista').innerHTML = lista.map(m => {
+    const tem = Casa.tem(salvo, m), falta = m.preco - saldo;
+    const texto = m === usado ? (LUGARES[lugar].fixo ? 'Em uso' : 'Tirar') : tem ? 'Usar' : falta > 0 ? `${m.preco} petiscos, faltam ${falta}` : `Trocar por ${m.preco}`;
+    return `<button data-id="${m.id}" aria-pressed="${m === usado}" ${!tem && falta > 0 ? 'aria-disabled="true"' : ''}><canvas width="168" height="168"></canvas><b>${m.nome}</b><span>${texto}</span></button>`;
+  }).join('');
+  [...$('ca-lista').children].forEach((e, n) => {
+    Casa.miniatura(e.firstChild, lista[n]);
+    e.onclick = () => {
+      const fez = Casa.usar(salvo, lista[n]); if (fez === 'falta' || fez === 'fica') return;
+      Som.ligar(); Som.tocar(fez === 'comprou' ? 'comprar' : 'lado'); salvar(); mostrarSaldo(); montarMoveis(); $('ca-lista').children[n].focus({ preventScroll: true }); sincronizar();
+    };
+  });
+}
+function carinho(x, y) {
+  const b = telaCasa.achar(quarto, x, y); if (!b) return;
+  quarto.carinho(b); telaCasa.amar(b); Som.ligar(); Som.tocar(b.id); if (toque) try { navigator.vibrate?.(15); } catch { /* sem vibração */ }
+  $('ca-aviso').textContent = `${nomes([b.id])} adorou o carinho!`;
+}
+$('abrir-casinha').onclick = abrirCasinha; $('ca-voltar').onclick = () => menu(); $('ca-decorar').onclick = () => decorar($('ca-moveis').hidden);
+$('tela').addEventListener('click', e => { if (estado === 'casinha') carinho(e.clientX, e.clientY); });
 // Ranking: um top 10 por cenário. Sem conexão, mostra os recordes deste aparelho.
 // partida: { id (promessa), cenario, bicho, capitao, equipe, ranking }, com bicho "trio" no revezamento; visto: ranking aberto na tela
 let partida = null, visto = null, vistoTrio = false;
@@ -359,7 +394,7 @@ function sincronizar() {
       do {
         outraVez = false; const resumo = () => JSON.stringify([Conta.uso(salvo), salvo.itens, salvo.recordes, salvo.comprasConta]), antes = resumo();
         await Conta.sincronizar(salvo, () => NO_MENU.includes(estado)); salvar(); mostrarSaldo();
-        if (antes !== resumo()) { if (estado === 'menu') menu(); else if (estado === 'loja') montarLoja(); }
+        if (antes !== resumo()) { if (estado === 'menu') menu(); else if (estado === 'loja') montarLoja(); else if (estado === 'casinha' && !$('ca-moveis').hidden) montarMoveis(); }
       } while (outraVez);
       return true;
     } catch (e) {
@@ -661,9 +696,9 @@ function quadro(agora) {
     if ((desdeGuardar += d) >= 1) { desdeGuardar = 0; guardarCorrida(); salvar(); } // para quando o aparelho fecha sem avisar
     if (corrida.fim && (espera -= d) <= 0) terminar();
   }
-  if (estado !== 'pausa') tela.desenhar(corrida, d, cena());
+  if (estado !== 'pausa') pintar(d);
 }
-new ResizeObserver(() => { tela.ajustar(); tela.desenhar(corrida, 0, cena()); }).observe($('tela'));
+new ResizeObserver(() => { tela.ajustar(); pintar(0); }).observe($('tela'));
 tela.ajustar(); som();
 const interrompida = lerCorrida(), convite = Desafio.ler(location.search); menu();
 if (convite) convidar(convite, interrompida); else if (interrompida) retomarCorrida(interrompida);

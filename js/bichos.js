@@ -9,6 +9,9 @@
 const { forma, caixa, elipse, poligono, membro } = Desenho;
 
 // Cada peça recebe: c (canvas), k (cores), frente (true quando olha para nós), t (balanço de -1 a 1).
+function orelhasRedondas(c, k, frente, t) {
+  for (const s of [-1, 1]) forma(c, k.escuro, elipse(s * 20, -25 - Math.abs(t) * 2, 6, 7.5, s * .5));
+}
 const ORELHAS = {
   nenhuma: {},
   pontuda: { atras(c, k, frente, t) {
@@ -33,6 +36,11 @@ const ORELHAS = {
       forma(c, k.corpo, poligono(s * 5, -16, s * (39 + t * 2), -44, s * 28, 5), true);
       if (frente) forma(c, '#f2a08f', poligono(s * 14, -16, s * (34 + t * 2), -37, s * 26, -2));
     }
+  } },
+  redonda: { atras: orelhasRedondas },
+  // Da skin Banho termal: uma laranja equilibrada na cabeça.
+  laranja: { atras: orelhasRedondas, frente(c, k, frente, t) {
+    forma(c, '#ff9a2e', elipse(t * 1.5, -33, 12, 11), true); forma(c, '#3fae66', elipse(t * 1.5 + 6, -45, 7, 3.5, -.4)); membro(c, '#7a4b2e', 3, t * 1.5, -43, t * 1.5 + 1, -47);
   } },
   crista: { atras(c, k, frente, t) {
     for (const [x, y, r] of [[-9, -29, -.45], [9, -29, .45], [0, -33, 0]]) forma(c, x ? k.escuro : k.claro, elipse(x + t * 2, y, 5.5, 13, r + t * .12));
@@ -130,6 +138,13 @@ const PETISCOS = {
     forma(c, '#ff9f8c', caixa(-8, 9, 16, 8, 3));
     forma(c, '#ffb8a8', c => { c.moveTo(-5, 14); c.lineTo(-22, -4); for (let i = 0; i < 4; i++) c.quadraticCurveTo(-19 + i * 12.5, -24 + (i % 3 ? -5 : 4), -11 + i * 11, i === 3 ? -4 : -14); c.lineTo(5, 14); c.closePath(); }, true);
     for (const x of [-11, 0, 11]) membro(c, '#e8705c', 2.4, x * .25, 9, x, -11);
+  },
+  milho(c) {
+    c.save(); c.rotate(.45);
+    forma(c, '#ffd23f', elipse(0, -3, 11, 21), true);
+    for (const y of [-15, -8, -1, 6]) for (const x of [-5, 0, 5]) forma(c, '#f2a91c', elipse(x, y, 1.9));
+    for (const s of [-1, 1]) forma(c, '#3fae66', c => { c.moveTo(0, 24); c.quadraticCurveTo(s * 20, 14, s * 14, -8); c.quadraticCurveTo(s * 6, 8, 0, 12); c.closePath(); });
+    c.restore();
   },
   morango(c) {
     forma(c, '#f0324b', c => { c.moveTo(0, 20); c.bezierCurveTo(-26, 2, -20, -16, 0, -11); c.bezierCurveTo(20, -16, 26, 2, 0, 20); }, true);
@@ -232,6 +247,19 @@ const BICHOS = [
       { id: 'jabuti', nome: 'Jabuti', preco: 1500, marca: 'pintas', cores: { corpo: '#b99a5b', escuro: '#e2572e', claro: '#f3dfaa', coleira: '#12a594', pata: '#8c7040', casco: '#3d2f2c', borda: '#e8b23c' } },
       { id: 'melancia', nome: 'Melancia', preco: 3600, estampa: 'melancia', cores: { corpo: '#ff7180', escuro: '#d9485c', claro: '#ffd9d6', coleira: '#1f7a45', pata: '#e85a6c', casco: '#3fae58', borda: '#e6f7c4' } },
       { id: 'estelar', nome: 'Estelar', preco: 6500, marca: 'estrelas', cores: { corpo: '#b18cf5', escuro: '#7e57cf', claro: '#f3e6ff', coleira: '#ffd23f', pata: '#7e57cf', casco: '#35257c', borda: '#ff9ccf' } }
+    ]
+  },
+  {
+    id: 'capivara', nome: 'Caju', especie: 'Capivara', frase: 'Tranquila: nada tira a calma dela.', corpo: 'capivara',
+    pulo: 5.3, velocidade: 1.02, petisco: 'milho',
+    poder: { id: 'calma', nome: 'Calmaria', frase: 'Tudo fica mais lento e os monstros dormem por 7 segundos.', custo: 30, dura: 7 },
+    orelha: 'redonda', rabo: 'toco', marca: null, nariz: 0, focinho: [18, 13], lingua: false, palpebra: true,
+    cores: { corpo: '#b5794a', escuro: '#85532f', claro: '#dcae7c', coleira: '#3d9be0', pata: '#6b4126' },
+    skins: [
+      { id: 'mel', nome: 'Mel', preco: 500, cores: { corpo: '#e3ab55', escuro: '#b97c2d', claro: '#fbe0a8', coleira: '#12a594', pata: '#96611f' } },
+      { id: 'cacau', nome: 'Cacau', preco: 1500, cores: { corpo: '#6d4638', escuro: '#472b24', claro: '#b98d74', coleira: '#ff8a1f', pata: '#35201b' } },
+      { id: 'termal', nome: 'Banho termal', preco: 3600, orelha: 'laranja', cores: { corpo: '#a9825f', escuro: '#775639', claro: '#e6cba6', coleira: '#e5383b', pata: '#5d4129' } },
+      { id: 'estelar', nome: 'Estelar', preco: 6500, marca: 'estrelas', cores: { corpo: '#2f9e6d', escuro: '#1d7150', claro: '#c9ffe0', coleira: '#ffd23f', pata: '#14523a' } }
     ]
   }
 ];
@@ -390,7 +418,7 @@ function desenharBicho(c, b, pose, frente, acessorio, roupa) {
   if (b.veu) c.globalAlpha *= .94;
   c.scale((1 + a * .2) * (1 - q * .5), (1 - a * .5) * (1 + q));
 
-  const ave = b.corpo === 'ave', morsa = b.corpo === 'morsa', tarta = b.corpo === 'tartaruga', grossa = b.magro ? 9 : 13;
+  const ave = b.corpo === 'ave', morsa = b.corpo === 'morsa', tarta = b.corpo === 'tartaruga', capi = b.corpo === 'capivara', grossa = b.magro ? 9 : 13;
   const perna = (x, fase, cor, pata) => {
     if (b.veu) return; // fantasma flutua
     const u = p.noAr ? 11 : corre ? Math.max(0, Math.sin(p.passo + fase)) * 15 : 0;
@@ -426,7 +454,7 @@ function desenharBicho(c, b, pose, frente, acessorio, roupa) {
     for (let i = 0; i < 4; i++) c.quadraticCurveTo(-23.5 + i * 15.5, (i % 2 ? 6 : -22) + y - t, -15.5 + i * 15.5, -8 + y + (i % 2 ? t : -t));
     c.quadraticCurveTo(29, -36 + y, 20, -62 + y); c.closePath();
   }, true);
-  else forma(c, r.corpo, elipse(0, -42 - sobe, morsa ? 32 : b.magro ? 21 : 25, 27), true);
+  else forma(c, r.corpo, elipse(0, -42 - sobe, morsa ? 32 : capi ? 29 : b.magro ? 21 : 25, 27), true);
   if (frente) forma(c, r.claro, elipse(0, -38 - sobe, morsa ? 20 : tarta ? 18 : 14, tarta ? 20 : 17));
   if (frente && tarta) for (const y of [-48, -38, -28]) membro(c, r.escuro, 1.8, -13, y - sobe, 13, y - sobe);
   const daFrente = () => { perna(-12, 0, r.corpo, r.pata || r.claro); perna(12, Math.PI, r.corpo, r.pata || r.claro); };
@@ -442,13 +470,14 @@ function desenharBicho(c, b, pose, frente, acessorio, roupa) {
   c.translate(0, -80 - sobe * 1.5); c.rotate(p.cabeca || 0);
   const bal = corre ? Math.sin(p.passo * 2) : (p.orelha || 0), o = ORELHAS[b.orelha];
   o.atras?.(c, k, frente, bal);
-  forma(c, k.corpo, elipse(0, 0, 28, 24), true);
+  forma(c, k.corpo, capi ? caixa(-28, -27, 56, 51, 19) : elipse(0, 0, 28, 24), true);
   MARCAS[b.marca]?.(c, k, frente);
   o.frente?.(c, k, frente, bal);
   if (frente) {
     const z = b.olho || 1;
-    if (!ave && !morsa) forma(c, k.claro, elipse(0, 9, ...b.focinho));
+    if (!ave && !morsa && !capi) forma(c, k.claro, elipse(0, 9, ...b.focinho));
     for (const s of [-1, 1]) {
+      c.save(); if (capi) c.translate(s * 6, -7); // olhos altos e afastados, por causa do focinho
       if (p.tonto) { membro(c, TINTA, 3.5, s * 11 - 5, -8, s * 11 + 5, 2); membro(c, TINTA, 3.5, s * 11 + 5, -8, s * 11 - 5, 2); }
       else if (b.olhos) { forma(c, '#17102b', elipse(s * 11, -3, 8, p.pisca ? 2 : 9)); if (!p.pisca) forma(c, b.olhos, elipse(s * 10.5, -2, 2.8)); }
       else if (p.pisca) membro(c, TINTA, 3.5, s * 11 - 6, -2, s * 11, 1, s * 11 + 6, -2);
@@ -456,11 +485,14 @@ function desenharBicho(c, b, pose, frente, acessorio, roupa) {
         forma(c, '#fff', elipse(s * 11, -3, 7 * z, 8 * z)); forma(c, b.iris || TINTA, elipse(s * 10, -2, 4.2, 5.6)); if (b.iris) forma(c, TINTA, elipse(s * 10, -2, 1.8, 4)); forma(c, '#fff', elipse(s * 10 + 1.6, -4.2, 1.5));
         if (b.palpebra) forma(c, k.escuro, c => { c.ellipse(s * 11, -3, 7.4 * z, 8.4 * z, s * .22, Math.PI, TAU); c.closePath(); });
       }
+      c.restore();
     }
     if (ave) {
       if (p.tonto) forma(c, '#ff6f7d', elipse(0, 19, 4, 6));
       forma(c, k.bico, c => { c.moveTo(-9, 3); c.quadraticCurveTo(0, -7, 9, 3); c.quadraticCurveTo(8, 14, 0, 20); c.quadraticCurveTo(-8, 14, -9, 3); }, true);
       for (const s of [-1, 1]) forma(c, TINTA, elipse(s * 3, 2, 1.2));
+    } else if (capi) { // focinho quadradão, com as narinas lá em cima
+      forma(c, k.claro, caixa(-20, -5, 40, 29, 12), true); for (const s of [-1, 1]) forma(c, TINTA, elipse(s * 9, 2, 3.4, 2.4, s * .5));
     } else if (tarta) for (const s of [-1, 1]) forma(c, TINTA, elipse(s * 3, 5, 1.3));
     else if (!morsa) forma(c, TINTA, elipse(0, 5, b.nariz, b.nariz * .8));
     if (morsa) { /* o focinho vem depois da coleira */ }
@@ -469,6 +501,7 @@ function desenharBicho(c, b, pose, frente, acessorio, roupa) {
     if (ave || morsa) { /* o bico e o bigode já são a boca */ }
     else if (b.lingua || p.tonto) forma(c, '#ff6f7d', caixa(-4, 13, 8, 12, 4));
     else if (tarta) membro(c, TINTA, 2.2, -9, 10, 0, 16, 9, 10);
+    else if (capi) membro(c, TINTA, 2.2, -8, 12, 0, 17, 8, 12);
     else { membro(c, TINTA, 2, 0, 7, -2, 12, -6, 10); membro(c, TINTA, 2, 0, 7, 2, 12, 6, 10); }
   }
   if (b.capa) for (const s of [-1, 1]) forma(c, b.capa, poligono(s * 12, 26, s * 33, 4, s * 27, 30));

@@ -84,7 +84,7 @@ test('recusa usuário ou email repetido e dados ruins', async () => {
 });
 test('junta o progresso de dois aparelhos sem contar duas vezes', async () => {
   const { token } = (await criar('Mimi')).dados, a = vazio({ ganhos: 5000, itens: { 'gato:tigre': 4500 }, marcas: { 'gato:rua': 700, 'dragao:lua': 9 } });
-  const uso = { bicho: 'gato', cenario: 'mar', usando: null, roupa: null, skins: { gato: 'tigre' } };
+  const uso = { bicho: 'gato', cenario: 'mar', usando: null, roupa: null, skins: { gato: 'tigre' }, casa: { sofa: 'lareira', tapete: null } };
   await comToken('/conta/progresso', { ...a, uso }, token);
   let r = await comToken('/conta/progresso', a, token);
   assert.deepEqual(r.dados, { outros: 0, itens: { 'gato:tigre': 4500 }, marcas: { 'gato:rua': 700 }, enviados: {}, uso, compras: [] });
@@ -98,7 +98,7 @@ test('junta o progresso de dois aparelhos sem contar duas vezes', async () => {
 test('progresso só com sessão válida, e só dados que fazem sentido', async () => {
   const { token } = (await criar('Tobi')).dados;
   for (const t of [undefined, 'x', 'A'.repeat(64)]) assert.equal((await comToken('/conta/progresso', vazio(), t)).codigo, 401);
-  for (const ruim of [{ ganhos: -1 }, { ganhos: 2e8 }, { itens: { 'A;': 1 } }, { itens: { laco: -5 } }, { uso: { bicho: '<b>' } }, { uso: { skins: { gato: 'X X' } } }])
+  for (const ruim of [{ ganhos: -1 }, { ganhos: 2e8 }, { itens: { 'A;': 1 } }, { itens: { laco: -5 } }, { uso: { bicho: '<b>' } }, { uso: { skins: { gato: 'X X' } } }, { uso: { casa: { sofa: '<b>' } } }])
     assert.equal((await comToken('/conta/progresso', vazio(ruim), token)).codigo, 400, JSON.stringify(ruim));
   assert.equal((await comToken('/conta/sair', {}, token)).codigo, 200);
   assert.equal((await comToken('/conta/progresso', vazio(), token)).codigo, 401);

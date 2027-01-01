@@ -80,6 +80,10 @@ test('cada poder faz o que promete', () => {
   t.itens = [{ tipo: 'desviar', pista: 0, z: 60, y: 0 }]; rodar(t, 7); assert.equal(t.vidas, 2, 'o casco acaba');
   const m = comPoder('morsa', [...tres(), { tipo: 'buraco', pista: 0, z: 34, y: 0, comp: 3 }, { tipo: 'zumbi', pista: 1, z: 40, y: 0, sobe: 0, trava: null }, { tipo: 'petisco', pista: 0, z: 20, y: .25 }]);
   assert.ok(m.itens.every(o => o.voa || o.tipo === 'petisco')); rodar(m, 5); assert.equal(m.vidas, 3); assert.equal(m.petiscos, 1);
+  const k = comPoder('capivara', [{ tipo: 'zumbi', pista: 0, z: 12, y: 0, sobe: 0, trava: null }, { tipo: 'pe', pista: 0, z: 20, y: 0, sobe: 0, trava: 0, alto: .3 }]);
+  rodar(k, 1); assert.ok(k.velocidade < k.cruzeiro * .75); rodar(k, 3); assert.equal(k.vidas, 3, 'monstro com sono não machuca');
+  k.itens = [{ tipo: 'desviar', pista: 0, z: 6, y: 0 }]; rodar(k, 1); assert.equal(k.vidas, 2, 'obstáculo comum ainda machuca'); rodar(k, 5); assert.equal(k.ritmo, 1, 'o ritmo volta');
+  k.itens = [{ tipo: 'zumbi', pista: 0, z: 18, y: 0, sobe: 0, trava: null }]; rodar(k, 3); assert.equal(k.vidas, 1, 'a calmaria acaba');
   const g = new Corrida(GATO, sorteio(1)); g.acao('poder'); assert.equal(g.vidas, 3, 'sem carga não funciona');
   g.vidas = 7; g.energia = 99; g.acao('poder'); assert.equal(g.vidas, 7);
 });

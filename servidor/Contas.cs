@@ -9,7 +9,7 @@ public record Entrada(string? Quem, string? Senha);
 public record Esqueci(string? Email);
 public record NovaSenha(string? Email, string? Codigo, string? Senha);
 public record Sessao(string Token, string Nome, string Email, Guid Jogador);
-public record Uso(string? Bicho, string? Cenario, string? Usando, string? Roupa, Dictionary<string, string?>? Skins);
+public record Uso(string? Bicho, string? Cenario, string? Usando, string? Roupa, Dictionary<string, string?>? Skins, Dictionary<string, string?>? Casa = null);
 /// <param name="Ganhos">Total que este aparelho já juntou: só cresce, então repetir o envio não soma duas vezes.</param>
 /// <param name="Itens">Item da loja e o preço pago por ele.</param>
 /// <param name="Marcas">Recorde por "bicho:cenário".</param>

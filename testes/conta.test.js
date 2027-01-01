@@ -28,3 +28,11 @@ test('a roupa de outro aparelho chega, mas não desfaz uma troca feita aqui nem 
   s = igual(); Conta.unir(s, la, false, false); assert.equal(s.bicho, 'gato');
   s = igual(); s.bicho = 'morsa'; Conta.unir(s, la, false, true); assert.equal(s.bicho, 'morsa');
 });
+test('quem já tinha conta antes da casinha não desfaz a escolha de outro aparelho', () => {
+  const antes = novo({ usoEnviado: JSON.stringify({ bicho: 'gato', cenario: 'rua', usando: null, roupa: null, skins: {} }) }), s = Conta.migrar(antes);
+  assert.equal(s.usoEnviado, JSON.stringify(Conta.uso(s)));
+  Conta.unir(s, resposta({ uso: { bicho: 'morsa', cenario: 'mar', usando: null, roupa: null, skins: {}, casa: { sofa: 'lareira' } } }), false, true);
+  assert.equal(s.bicho, 'morsa'); assert.equal(s.casa.sofa, 'lareira');
+  Conta.unir(s, resposta({ uso: { bicho: 'gato', cenario: 'rua', usando: null, roupa: null, skins: {}, casa: null } }), false, true); // enviado por uma versão antiga
+  assert.equal(s.casa.sofa, 'lareira');
+});

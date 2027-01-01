@@ -4,18 +4,20 @@
 // Como os ganhos só crescem, dá para reenviar ou juntar dois aparelhos sem contar nada duas vezes.
 const Conta = {
   // O que pertence a quem joga; sair da conta volta a isto.
-  vazio: () => ({ aparelho: Ranking.novoJogador(), ganhos: 0, outros: 0, itens: {}, recordes: {}, bicho: 'gato', cenario: 'rua', usando: null, roupa: null, skins: {}, apelido: '', jogador: null, enviados: {}, conta: null, usoEnviado: '', comprasConta: [], missoes: null, trio: false, equipe: [] }),
+  vazio: () => ({ aparelho: Ranking.novoJogador(), ganhos: 0, outros: 0, itens: {}, recordes: {}, bicho: 'gato', cenario: 'rua', usando: null, roupa: null, skins: {}, apelido: '', jogador: null, enviados: {}, conta: null, usoEnviado: '', comprasConta: [], missoes: null, trio: false, equipe: [], casa: {} }),
   // Antes havia um saldo e uma lista de itens. O que já foi comprado fica, sem descontar de novo.
   migrar(salvo) {
     if (salvo.petiscos !== undefined) {
       salvo.ganhos = salvo.petiscos; salvo.itens = Object.fromEntries((salvo.meus || []).map(i => [i, 0]));
       delete salvo.petiscos; delete salvo.meus;
     }
+    // A casinha entrou depois no que vai para a conta. Sem isto, o primeiro envio pareceria uma troca de roupa feita aqui.
+    try { const u = JSON.parse(salvo.usoEnviado); if (!u.casa) salvo.usoEnviado = JSON.stringify({ ...u, casa: {} }); } catch { /* nada enviado ainda */ }
     return salvo;
   },
   saldo: s => Math.max(0, s.ganhos + s.outros - Object.values(s.itens).reduce((a, b) => a + b, 0)),
   tem: (s, item) => Object.hasOwn(s.itens, item),
-  uso: s => ({ bicho: s.bicho, cenario: s.cenario, usando: s.usando, roupa: s.roupa, skins: s.skins }),
+  uso: s => ({ bicho: s.bicho, cenario: s.cenario, usando: s.usando, roupa: s.roupa, skins: s.skins, casa: s.casa }),
   // Junta a resposta do servidor. "trocar": pode mudar o bicho e a roupa em uso agora.
   unir(s, r, enviado, trocar) {
     s.outros = r.outros; s.itens = { ...s.itens, ...r.itens }; s.enviados = r.enviados; s.comprasConta = r.compras || [];

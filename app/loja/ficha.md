@@ -4,20 +4,21 @@
 
 **Nome (30):** Patas em Fuga
 
-**Descrição curta (80):** Corra, pule e desvie com sete bichos, cada um com o seu poder.
+**Descrição curta (80):** Corra, pule e desvie com oito bichos, cada um com o seu poder.
 
 **Descrição completa:**
 
 > Escolha seu bicho e corra o mais longe que conseguir!
 >
-> Paçoca, o gato, ganha vidas extras. Feijão, o cachorro, puxa petiscos de todas as pistas. Tapioca pula duas vezes, Louro voa, Pitanga dispara, Bigode limpa o caminho com um urro e Jujuba se protege no casco.
+> Paçoca, o gato, ganha vidas extras. Feijão, o cachorro, puxa petiscos de todas as pistas. Tapioca pula duas vezes, Louro voa, Pitanga dispara, Bigode limpa o caminho com um urro, Jujuba se protege no casco e Caju, a capivara, põe os monstros para dormir.
 >
-> • Sete bichos, cada um com pulo, velocidade e poder próprios
+> • Oito bichos, cada um com pulo, velocidade e poder próprios
 > • Sete cenários: rua, casa, telhados, terra de gigantes, fundo do mar, espaço e um castelo mal-assombrado
 > • Modo Viagem: atravesse portais de um cenário para o outro na mesma corrida
 > • Revezamento: escolha três bichos, e quem fica sem vidas passa a vez ao próximo
 > • Um chefe diferente em cada cenário, a cada 1.000 metros
 > • Escudo, ímã e petiscos em dobro pelo caminho, e combos que valem mais
+> • Uma casinha para decorar, onde os bichos passeiam, brincam e ganham carinho
 > • Skins, roupas e acessórios para trocar pelos petiscos que você junta
 > • Um top 10 para cada cenário
 > • Um álbum de conquistas, com acessórios que só se ganham jogando

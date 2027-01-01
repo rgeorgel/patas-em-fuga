@@ -34,6 +34,9 @@ const forcaDoChefe = n => {
 };
 const REGRAS = { vidas: 3, maxVidas: 7, gravidade: 14.5, inicial: 9.5, maxima: 20, limite: 26, aceleracao: 75, visao: 46, tempoAbaixado: .65, protecao: 1.7 };
 
+// Calmaria: fração da velocidade enquanto dura, e a distância até onde o monstro com sono se afasta da pista.
+const CALMA = { ritmo: .7, beira: 2.1 };
+
 // Derruba tudo o que já está à vista e fecha os buracos.
 function limparPista(j) {
   j.itens = j.itens.filter(o => o.tipo !== 'buraco');
@@ -55,7 +58,8 @@ const PODERES = {
   },
   arrancada: () => {},
   casco: () => {},
-  urro: j => { limparPista(j); j.avisar('quebra'); }
+  urro: j => { limparPista(j); j.avisar('quebra'); },
+  calma: () => {}
 };
 
 class Corrida {
@@ -207,7 +211,9 @@ class Corrida {
     this.tempo += d;
     const v = this.velocidade;
     this.dist += v * d; this.passo += d * (this.fim ? 0 : 9 + v * .75);
-    this.ritmo = Math.min(1, this.ritmo + d * .45);
+    // A calmaria freia aos poucos e, quando acaba, o ritmo volta sozinho.
+    const calma = this.ativo('calma'), teto = calma ? CALMA.ritmo : 1;
+    this.ritmo = this.ritmo > teto ? Math.max(teto, this.ritmo - d * 1.2) : Math.min(teto, this.ritmo + d * .45);
     this.protegido = Math.max(0, this.protegido - d);
     this.x += (this.pista - this.x) * Math.min(1, d * 15);
     if (!this.fim) {
@@ -252,6 +258,9 @@ class Corrida {
         o.fase += d * 2.6; const p = Math.sin(o.fase) * 1.05; o.giro += (p - o.pista) * 3.4; o.pista = p;
       }
       const monstro = MONSTROS[o.tipo];
+      // Quem dormiu não acorda: vai para a beira da pista e não machuca mais.
+      if (monstro && calma && !o.dorme) { o.dorme = true; o.beira = (o.pista || (this.pista > 0 ? -1 : 1)) > 0 ? CALMA.beira : -CALMA.beira; }
+      if (o.dorme) { o.sobe = Math.min(1, o.sobe + d * 3); o.pista += (o.beira - o.pista) * Math.min(1, d * 5); if (monstro.cai) o.alto = Math.min(1, (o.alto ?? 1) + d * 4); continue; }
       if (monstro && v) {
         o.sobe = Math.max(o.sobe, Math.min(1, (v * 1.6 - o.z) / (v * .5)));
         if (o.sobe > 0 && !o.avisou) { o.avisou = true; this.avisar(o.tipo); }

@@ -13,7 +13,7 @@ test('a equipe tem até três bichos que existem, sem repetir, na ordem tocada',
   const R = Revezamento;
   for (const ruim of [null, undefined, 'gato', {}, [1, 'dragao']]) assert.deepEqual(R.limpar(ruim), []);
   assert.deepEqual(R.limpar(['gato', 'gato', 'morsa']), ['gato', 'morsa']);
-  assert.deepEqual(R.completar([], 'morsa'), ['morsa', 'tartaruga', 'gato']); assert.deepEqual(R.completar(['raposa'], 'gato'), ['raposa', 'gato', 'cachorro']);
+  assert.deepEqual(R.completar([], 'tartaruga'), ['tartaruga', 'capivara', 'gato']); assert.deepEqual(R.completar([], 'morsa'), ['morsa', 'tartaruga', 'capivara']); assert.deepEqual(R.completar(['raposa'], 'gato'), ['raposa', 'gato', 'cachorro']);
   let l = ['gato', 'morsa', 'raposa']; assert.deepEqual(l = R.alternar(l, 'gato'), ['morsa', 'raposa']);
   assert.deepEqual(l = R.alternar(l, 'coelho'), ['morsa', 'raposa', 'coelho']); assert.deepEqual(R.alternar(l, 'gato'), ['morsa', 'raposa', 'gato'], 'cheia: troca o último');
 });

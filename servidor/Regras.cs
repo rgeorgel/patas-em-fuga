@@ -9,7 +9,7 @@ public static partial class Regras
     // Revezamento (js/revezamento.js): cada cenário tem mais um ranking, "rua-trio", e o recorde fica em "trio:rua".
     private const string Trio = "trio";
     public static bool RankingConhecido(string id) => Cenarios.Contains(id.EndsWith("-" + Trio, StringComparison.Ordinal) ? id[..^(Trio.Length + 1)] : id);
-    public static readonly HashSet<string> Bichos = ["gato", "cachorro", "coelho", "papagaio", "raposa", "morsa", "tartaruga"];
+    public static readonly HashSet<string> Bichos = ["gato", "cachorro", "coelho", "papagaio", "raposa", "morsa", "tartaruga", "capivara"];
 
     // O que a Play Store vende. Espelha PRODUTOS em js/compras.js.
     public static readonly HashSet<string> Produtos = ["apoiador", "pacote_estelar", "pacote_terror", "pacote_guarda_roupa"];
@@ -84,7 +84,7 @@ public static partial class Regras
     public static bool Vale(Progresso p) => p.Aparelho != Guid.Empty && p.Ganhos is >= 0 and <= 100_000_000
         && (p.Itens is null || p.Itens.Count <= 300 && p.Itens.All(i => Codigo().IsMatch(i.Key) && i.Value is >= 0 and <= 1_000_000))
         && (p.Uso is not { } u || new[] { u.Bicho, u.Cenario, u.Usando, u.Roupa }.All(Serve)
-            && (u.Skins is null || u.Skins.Count <= 50 && u.Skins.All(s => Codigo().IsMatch(s.Key) && Serve(s.Value))));
+            && new[] { u.Skins, u.Casa }.All(d => d is null || d.Count <= 50 && d.All(s => Codigo().IsMatch(s.Key) && Serve(s.Value))));
 
     private static bool Serve(string? codigo) => codigo is null || Codigo().IsMatch(codigo);
 

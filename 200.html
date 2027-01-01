@@ -2,12 +2,12 @@
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Patas em Fuga</title>
-<meta name="claude:search" content="Jogo de corrida infinita em três pistas, no estilo Subway Surfers, com gato, cachorro, coelho, papagaio, raposa, morsa e tartaruga. A pessoa escolhe o bicho, cada um com um poder, desvia, pula e se abaixa, junta petiscos e troca por skins e acessórios. Desenho vetorial colorido em rua, casa, telhados, terra de gigantes com botas e formigas enormes, fundo do mar com tubarões e orcas e espaço com ETs e meteoros, ou no modo terror, num castelo com fantasmas e zumbis.">
+<meta name="claude:search" content="Jogo de corrida infinita em três pistas, no estilo Subway Surfers, com gato, cachorro, coelho, papagaio, raposa, morsa, tartaruga e capivara. A pessoa escolhe o bicho, cada um com um poder, desvia, pula e se abaixa, junta petiscos e troca por skins e acessórios. Desenho vetorial colorido em rua, casa, telhados, terra de gigantes com botas e formigas enormes, fundo do mar com tubarões e orcas e espaço com ETs e meteoros, ou no modo terror, num castelo com fantasmas e zumbis.">
 <link rel="stylesheet" href="css/fontes.css">
 <link rel="stylesheet" href="css/estilo.css">
 <link rel="manifest" href="manifest.json"><link rel="icon" href="icones/icone-192.png"><link rel="apple-touch-icon" href="icones/apple-180.png">
-<meta name="theme-color" content="#1f1838"><meta name="description" content="Corra, pule e desvie com sete bichos, cada um com o seu poder.">
-<meta property="og:title" content="Patas em Fuga"><meta property="og:description" content="Corra, pule e desvie com sete bichos, cada um com o seu poder."><meta property="og:image" content="https://patas.georgel.ca/icones/icone-512.png">
+<meta name="theme-color" content="#1f1838"><meta name="description" content="Corra, pule e desvie com oito bichos, cada um com o seu poder.">
+<meta property="og:title" content="Patas em Fuga"><meta property="og:description" content="Corra, pule e desvie com oito bichos, cada um com o seu poder."><meta property="og:image" content="https://patas.georgel.ca/icones/icone-512.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Patas em Fuga"></head><body>
 <canvas id="tela" role="img" aria-label="Rua do bairro com o bicho escolhido"></canvas>
 <h1 id="titulo">Patas em Fuga</h1>
@@ -41,7 +41,7 @@
   </div>
   <div class="acoes">
     <button id="jogar" class="forte">Jogar</button>
-    <button id="revezar">Revezamento</button><button id="abrir-missoes"></button><button id="abrir-album"></button><button id="abrir-loja">Loja</button><button id="abrir-ranking">Ranking</button><button id="som"></button><button id="terror"></button><button id="abrir-conta"></button><button id="instalar" hidden>Instalar app</button>
+    <button id="revezar">Revezamento</button><button id="abrir-missoes"></button><button id="abrir-album"></button><button id="abrir-casinha">Casinha</button><button id="abrir-loja">Loja</button><button id="abrir-ranking">Ranking</button><button id="som"></button><button id="terror"></button><button id="abrir-conta"></button><button id="instalar" hidden>Instalar app</button>
     <p id="recorde"></p>
   </div>
   <p id="castelo" hidden></p>
@@ -84,6 +84,15 @@
   <div class="secao terrores"><h3 id="t-terror"></h3><div id="s-terror" class="itens"></div></div>
   <div class="secao"><h3>Roupas</h3><div id="roupas" class="itens"></div></div>
   <div class="secao"><h3>Acessórios</h3><div id="itens" class="itens"></div></div>
+</section>
+
+<section id="casinha" class="painel" hidden>
+  <header><h2>Casinha</h2><button id="ca-decorar" aria-expanded="false" aria-controls="ca-moveis">Decorar</button><button id="ca-voltar">Voltar</button></header>
+  <p id="ca-aviso" role="status"></p>
+  <div id="ca-moveis" hidden>
+    <div id="ca-lugares" role="group" aria-label="O que decorar"></div>
+    <div id="ca-lista" class="itens"></div>
+  </div>
 </section>
 
 <section id="ranking" class="painel" hidden>
@@ -153,5 +162,5 @@
 </section>
 
 <script src="js/nativo.js"></script><script src="js/desenho.js"></script><script src="js/bichos.js"></script><script src="js/cenarios.js"></script><script src="js/chefes.js"></script>
-<script src="js/corrida.js"></script><script src="js/aula.js"></script><script src="js/viagem.js"></script><script src="js/tela.js"></script><script src="js/som.js"></script><script src="js/musica.js"></script><script src="js/gestos.js"></script><script src="js/ranking.js"></script><script src="js/conta.js"></script><script src="js/compras.js"></script><script src="js/missoes.js"></script><script src="js/conquistas.js"></script><script src="js/revezamento.js"></script><script src="js/desafio.js"></script><script src="js/instalar.js"></script><script src="js/principal.js"></script>
+<script src="js/corrida.js"></script><script src="js/aula.js"></script><script src="js/viagem.js"></script><script src="js/tela.js"></script><script src="js/som.js"></script><script src="js/musica.js"></script><script src="js/gestos.js"></script><script src="js/ranking.js"></script><script src="js/conta.js"></script><script src="js/compras.js"></script><script src="js/missoes.js"></script><script src="js/conquistas.js"></script><script src="js/revezamento.js"></script><script src="js/casinha.js"></script><script src="js/desafio.js"></script><script src="js/instalar.js"></script><script src="js/principal.js"></script>
 </body></html>

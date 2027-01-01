@@ -1,5 +1,12 @@
 // Desenha a corrida em perspectiva, com câmera, partículas e o giro do personagem.
 const mistura = (a, b, t) => a + (b - a) * t;
+// Três "Z" que sobem, para quem está dormindo.
+function desenharSono(c, x, y, t) {
+  for (let i = 0; i < 3; i++) {
+    const u = (t * .45 + i / 3) % 1, l = 5 + u * 8, X = x + u * 26 + Math.sin(u * 7) * 4, Y = y - u * 52, cor = `rgba(255,255,255,${Math.sin(u * Math.PI)})`;
+    membro(c, cor, 4, X - l, Y - l, X + l, Y - l); membro(c, cor, 4, X + l, Y - l, X - l, Y + l); membro(c, cor, 4, X - l, Y + l, X + l, Y + l);
+  }
+}
 class Tela {
   constructor(canvas) {
     this.canvas = canvas; this.c = canvas.getContext('2d');
@@ -112,7 +119,7 @@ class Tela {
       } else if (MONSTROS[o.tipo]) {
         if (!o.sobe) continue;
         const f = cenario.obstaculos[o.tipo][0], v = o.voa;
-        por(o.pista + (v ? v.lado * v.t * 2 : 0), o.z, v ? v.t * 3 : 0, v || MONSTROS[o.tipo].cai ? 0 : .4 * o.sobe, () => { if (o.tipo === 'fantasma') c.globalAlpha *= o.sobe * (v ? Math.max(0, 1 - v.t * 2) : 1); f(c, o, this.t, Math.max(.04, luz(o.z))); });
+        por(o.pista + (v ? v.lado * v.t * 2 : 0), o.z, v ? v.t * 3 : 0, v || MONSTROS[o.tipo].cai ? 0 : .4 * o.sobe, () => { if (o.tipo === 'fantasma') c.globalAlpha *= o.sobe * (v ? Math.max(0, 1 - v.t * 2) : 1); f(c, o, this.t, Math.max(.04, luz(o.z))); if (o.dorme && !MONSTROS[o.tipo].cai) desenharSono(c, 30, -95, this.t); });
         fila[fila.length - 1].brilha = true;
       } else {
         const lista = cenario.obstaculos[o.tipo], f = lista[Math.floor(o.variante * lista.length)], v = o.voa;
@@ -138,7 +145,7 @@ class Tela {
     const poder = j.tPoder > 0 && j.bicho.poder.id;
     if (poder) {
       // Aro que pulsa no chão e acelera quando o poder está acabando.
-      const cor = { ima: '#7fe0ff', duplo: '#ff9ccf', voo: '#dcf045', arrancada: '#ff8a1f', casco: '#a5e65f', urro: '#ffffff' }[poder], bate = Math.sin(this.t * (j.tPoder < 1.5 ? 22 : 7));
+      const cor = { ima: '#7fe0ff', duplo: '#ff9ccf', voo: '#dcf045', arrancada: '#ff8a1f', casco: '#a5e65f', calma: '#a9c8ff', urro: '#ffffff' }[poder], bate = Math.sin(this.t * (j.tPoder < 1.5 ? 22 : 7));
       por(j.x, .02, 0, 0, () => { for (const r of [46, 62]) { c.strokeStyle = cor; c.lineWidth = 5; c.globalAlpha = .75 + bate * .25; c.beginPath(); c.ellipse(0, 0, r + bate * 4, (r + bate * 4) * .27, 0, 0, TAU); c.stroke(); } });
       if (d && poder === 'arrancada') this.soltar('fogo', j.x + (Math.random() - .5) * .4, j.y + .2);
       if (d && poder === 'ima' && Math.random() < .3) this.soltar('ima', j.x, j.y + .5);
