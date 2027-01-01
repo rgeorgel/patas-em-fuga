@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 /// <summary>O que o servidor aceita. Cenário ou bicho novo no jogo entra aqui também (testes/ranking.test.js confere).</summary>
 public static partial class Regras
 {
-    public static readonly HashSet<string> Cenarios = ["rua", "sala", "telhado", "castelo", "gigante", "mar", "espaco"];
+    public static readonly HashSet<string> Cenarios = ["rua", "sala", "telhado", "castelo", "gigante", "mar", "espaco", "viagem"];
     public static readonly HashSet<string> Bichos = ["gato", "cachorro", "coelho", "papagaio", "raposa", "morsa", "tartaruga"];
 
     // O que a Play Store vende. Espelha PRODUTOS em js/compras.js.

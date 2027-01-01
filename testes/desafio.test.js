@@ -1,12 +1,12 @@
-const { test, assert, CENARIOS, BICHOS } = require('./ajuda.js');
+const { test, assert, Corrida, CENARIOS, BICHOS } = require('./ajuda.js');
 const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
 const ler = f => fs.readFileSync(path.join(__dirname, '../js', f), 'utf8');
-const montar = mais => vm.runInNewContext(ler('nativo.js') + ler('desafio.js') + ';Desafio', { CENARIOS, BICHOS, URLSearchParams, URL, location: { origin: 'https://jogo', pathname: '/' }, navigator: {}, ...mais });
+const montar = mais => vm.runInNewContext(ler('nativo.js') + ler('viagem.js') + ler('desafio.js') + ';Desafio', { Corrida, CENARIOS, BICHOS, URLSearchParams, URL, location: { origin: 'https://jogo', pathname: '/' }, navigator: {}, ...mais });
 const app = Plugins => ({ Capacitor: { isNativePlatform: () => true, Plugins } });
 const D = montar();
 
 test('todo link feito pelo jogo é lido de volta igual', () => {
-  for (const cenario of Object.keys(CENARIOS)) for (const { id: bicho } of BICHOS) for (const metros of [1, 812, 100000]) {
+  for (const cenario of [...Object.keys(CENARIOS), 'viagem']) for (const { id: bicho } of BICHOS) for (const metros of [1, 812, 100000]) {
     const d = { cenario, bicho, metros }, u = new URL(D.link(d)); assert.deepEqual({ ...D.ler(u.search) }, d); assert.equal([...u.searchParams].length, 1);
   }
 });

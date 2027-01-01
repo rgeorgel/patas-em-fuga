@@ -8,15 +8,15 @@ const Desafio = {
   // O desafio que veio no endereço, ou null se não há ou não faz sentido.
   ler(busca) {
     const [, cenario, bicho, metros] = /^([a-z]+)-([a-z]+)-([1-9]\d{0,5})$/.exec(new URLSearchParams(busca).get('desafio') || '') || [];
-    return metros <= 100000 && Object.hasOwn(CENARIOS, cenario) && BICHOS.some(b => b.id === bicho) ? { cenario, bicho, metros: +metros } : null;
+    return metros <= 100000 && cenarioDe(cenario) && BICHOS.some(b => b.id === bicho) ? { cenario, bicho, metros: +metros } : null;
   },
-  marca: d => `${d.metros} m com ${BICHOS.find(b => b.id === d.bicho).nome} no cenário ${CENARIOS[d.cenario].nome}`,
+  marca: d => `${d.metros} m com ${BICHOS.find(b => b.id === d.bicho).nome} ${noCenario(d.cenario)}`,
   texto(d) { return `Corri ${this.marca(d)} em Patas em Fuga. Bata minha marca! ${this.link(d)}`; },
   // Retrato do bicho vestido na pista, em 1080 x 1350.
   desenhar(cv, d, { bicho, acessorio, roupa }) {
     cv.width = 1080; cv.height = 1350;
     const w = 540, h = 675, t = Object.assign(new Tela(cv), { w, h, d: 2, t: 1.2 }), c = t.c; // t: um instante de olhos abertos
-    t.desenhar(new Corrida(bicho), 0, { cenario: CENARIOS[d.cenario], menu: true, painel: h * .85, acessorio, roupa });
+    t.desenhar(new Corrida(bicho), 0, { cenario: cenarioDe(d.cenario), menu: true, portal: portalDoMenu(d.cenario), painel: h * .85, acessorio, roupa });
     c.setTransform(2, 0, 0, 2, 0, 0); c.globalAlpha = 1; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round';
     // Encolhe o texto que não couber na largura.
     const escrever = (texto, y, tam, cor, contorno, fonte = '400 {}px "Lilita One", sans-serif') => {
@@ -29,7 +29,7 @@ const Desafio = {
     escrever(`com ${bicho.nome}`, 184, 28, '#fff', 8);
     c.fillStyle = TINTA; c.fillRect(0, h - 104, w, 104);
     escrever('Você bate essa marca?', h - 57, 36, '#dcf045', 0);
-    escrever(`${CENARIOS[d.cenario].nome}  •  ${new URL(this.site).host}`, h - 23, 20, '#fff', 0, '800 {}px Nunito, sans-serif');
+    escrever(`${cenarioDe(d.cenario).nome}  •  ${new URL(this.site).host}`, h - 23, 20, '#fff', 0, '800 {}px Nunito, sans-serif');
   },
   imagem: cv => new Promise(ok => cv.toBlob(b => ok(b && new File([b], 'patas-em-fuga.png', { type: 'image/png' })), 'image/png')),
   // Com que dá para compartilhar aqui: 'app', 'imagem', 'texto' ou null.

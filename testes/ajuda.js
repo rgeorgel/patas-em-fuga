@@ -10,7 +10,7 @@ const sorteio = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 
 // Jogador automático: usa só as mesmas ações de quem joga.
 function jogar(bicho, semente, metros, comPoder, nivel, inicio) {
-  const j = new Corrida(bicho, sorteio(semente), nivel);
+  const j = typeof nivel === 'function' ? nivel(bicho, sorteio(semente)) : new Corrida(bicho, sorteio(semente), nivel); // função: outro tipo de corrida
   if (inicio) Object.assign(j, { dist: inicio, proxChefe: Math.ceil(inicio / CHEFE.cada) * CHEFE.cada, itens: [], proxima: 30 });
   for (let i = 0; i < 1e6 && j.dist < metros && !j.fim && !(inicio && j.chefes); i++) {
     const obs = i % 12 ? [] : j.itens.filter(o => !['petisco', 'bonus'].includes(o.tipo) && !o.voa && o.z > -(o.comp / 2 || .34)).sort((a, b) => a.z - b.z);
@@ -60,7 +60,17 @@ function percursos(id, parte) {
     }
   });
 }
-module.exports = { test, assert, Corrida, REGRAS, PODERES, MONSTROS, BONUS, COMBO, CHEFE, forcaDoChefe, skinsDe, CENARIOS, BICHOS, ORELHAS, RABOS, MARCAS, PETISCOS, GATO, sorteio, jogar, percursos, livres };
+function viagens(parte) {
+  globalThis.CENARIOS = CENARIOS; const { Viagem } = require('../js/viagem.js');
+  for (const b of fatia(parte, 4)) for (const poder of [false, true])
+  test(`Viagem com ${b.id}: 30 percursos de 4 km têm saída, ${poder ? 'com' : 'sem'} poder`, () => {
+    for (let s = 1; s <= 30; s++) {
+      const j = jogar(b, s * 7919, 4000, poder, (b, r) => new Viagem(b, r));
+      assert.ok(j.vidas >= REGRAS.vidas && !j.fim, `semente ${s}, ${j.vidas} vidas em ${j.dist | 0} m`); assert.ok(j.etapa >= 8, `${j.etapa} portais`);
+    }
+  });
+}
+module.exports = { test, assert, Corrida, REGRAS, PODERES, MONSTROS, BONUS, COMBO, CHEFE, forcaDoChefe, skinsDe, CENARIOS, BICHOS, ORELHAS, RABOS, MARCAS, PETISCOS, GATO, sorteio, jogar, percursos, livres, viagens };
 
 // Desenha uma corrida inteira num canvas falso, tão exigente quanto o do navegador.
 function telaFalsa() {
@@ -71,7 +81,8 @@ function telaFalsa() {
       if (p === 'ellipse' && !(a[2] >= 0 && a[3] >= 0)) assert.fail('raio negativo');
       if (p === 'save') abertos++;
       if (p === 'restore') abertos--;
-      if (p === 'setTransform') assert.equal(abertos, 0, 'save sem restore');
+      if (p === 'getTransform') return {};
+      if (p === 'setTransform' && a.length === 6) assert.equal(abertos, 0, 'save sem restore');
       if (p === 'createLinearGradient' || p === 'createRadialGradient') return { addColorStop: o => assert.ok(o >= 0 && o <= 1) };
     },
     set(t, p, v) { if (typeof v === 'number' && !Number.isFinite(v)) assert.fail(`${String(p)} = ${v}`); t[p] = v; return true; }

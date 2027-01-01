@@ -5,7 +5,7 @@ const lista = nome => JSON.parse(regras.match(new RegExp(nome + ' = (\\[.*?\\])'
 const ordenado = l => [...l].sort();
 
 test('o servidor conhece todos os cenários e bichos', () => {
-  assert.deepEqual(lista('Cenarios'), ordenado(Object.keys(CENARIOS)));
+  assert.deepEqual(lista('Cenarios'), ordenado([...Object.keys(CENARIOS), 'viagem']));
   assert.deepEqual(lista('Bichos'), ordenado(BICHOS.map(b => b.id)));
 });
 

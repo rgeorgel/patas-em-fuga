@@ -11,8 +11,11 @@ for (const b of BICHOS) if (salvo.recordes[b.id]) { salvo.recordes[`${b.id}:rua`
 const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(salvo)); } catch { /* sem armazenamento */ } };
 
 const tela = new Tela($('tela'));
-const idCenario = () => salvo.terror ? 'castelo' : CENARIOS[salvo.cenario] && !CENARIOS[salvo.cenario].terror ? salvo.cenario : 'rua';
-const cenario = () => CENARIOS[idCenario()];
+const idCenario = () => salvo.terror ? 'castelo' : cenarioDe(salvo.cenario) && !cenarioDe(salvo.cenario).terror ? salvo.cenario : 'rua';
+const cenario = () => cenarioDe(idCenario());
+// Onde o bicho está agora: na viagem, muda a cada portal.
+const aqui = () => corrida instanceof Viagem ? corrida.cenario : idCenario();
+const portal = () => corrida instanceof Viagem ? corrida.portal && { z: corrida.portal.z, cenario: CENARIOS[corrida.proximoCenario] } : NO_MENU.includes(estado) ? portalDoMenu(idCenario()) : null;
 const chaveRecorde = () => `${salvo.bicho}:${idCenario()}`;
 const vezes = n => '×' + String(n).replace('.', ',');
 const ficha = () => BICHOS.find(b => b.id === salvo.bicho) || BICHOS[0];
@@ -25,14 +28,14 @@ let estado = 'menu', corrida = new Corrida(bicho()), ultimo = 0, sobra = 0, guar
 
 // Telas em que o bicho fica parado, fora de uma corrida.
 const NO_MENU = ['menu', 'missoes', 'album', 'convite', 'loja', 'ranking', 'conta', 'instalacao', 'adulto'];
-const cena = () => ({ cenario: cenario(), menu: NO_MENU.includes(estado), painel: $(estado)?.offsetTop, acessorio: acessorio(), roupa: roupa() });
+const cena = () => ({ cenario: cenarioDe(aqui()), portal: portal(), menu: NO_MENU.includes(estado), painel: $(estado)?.offsetTop, acessorio: acessorio(), roupa: roupa() });
 
 const toque = matchMedia('(pointer: coarse)').matches;
 // Primeira corrida guiada (js/aula.js). Quem já tem recorde não precisa dela.
 const ensinando = () => corrida instanceof Aula;
 const precisaAula = () => !salvo.viuAula && !salvo.viuAjuda && !Object.keys(salvo.recordes).length;
 // No iPhone vibrate não existe, e o jogo segue igual.
-const TREMIDAS = { batida: 90, fim: [90, 60, 180], poder: 30, quebra: 25, pisada: 40, escudo: 60, chefe: [60, 60, 60],  pronto: [20, 50, 20] };
+const TREMIDAS = { batida: 90, fim: [90, 60, 180], poder: 30, quebra: 25, pisada: 40, portal: 40, escudo: 60, chefe: [60, 60, 60],  pronto: [20, 50, 20] };
 const vibrar = tipo => { if (toque && TREMIDAS[tipo]) try { navigator.vibrate?.(TREMIDAS[tipo]); } catch { /* sem vibração */ } };
 
 // A corrida em andamento também fica no aparelho: se o aplicativo fechar, ela volta pausada.
@@ -43,12 +46,12 @@ function guardarCorrida() {
   try { localStorage.setItem(CHAVE_CORRIDA, JSON.stringify({ bicho: partida.bicho, cenario: partida.cenario, partida: partida.numero, bonus: corrida.nivel.bonus, corrida: corrida.guardar() })); } catch { /* sem armazenamento */ }
 }
 function lerCorrida() {
-  try { const g = JSON.parse(localStorage.getItem(CHAVE_CORRIDA)); return g && CENARIOS[g.cenario] && BICHOS.some(b => b.id === g.bicho) ? g : null; } catch { return null; }
+  try { const g = JSON.parse(localStorage.getItem(CHAVE_CORRIDA)); return g && cenarioDe(g.cenario) && BICHOS.some(b => b.id === g.bicho) ? g : null; } catch { return null; }
 }
 function retomarCorrida(g) {
-  salvo.bicho = g.bicho; salvo.terror = !!CENARIOS[g.cenario].terror; if (!salvo.terror) salvo.cenario = g.cenario;
+  salvo.bicho = g.bicho; salvo.terror = !!cenarioDe(g.cenario).terror; if (!salvo.terror) salvo.cenario = g.cenario;
   montarCenarios(); escolher(g.bicho);
-  const volta = Corrida.retomar(bicho(), { ...cenario().nivel, bonus: g.bonus }, g.corrida); if (!volta) return;
+  const volta = g.cenario === VIAGEM.id ? Viagem.retomar(bicho(), g.corrida) : Corrida.retomar(bicho(), { ...cenario().nivel, bonus: g.bonus }, g.corrida); if (!volta) return;
   partida = { id: Promise.resolve(g.partida), numero: g.partida, cenario: g.cenario, bicho: g.bicho };
   corrida = volta; sobra = 0; guardados = corrida.ganhos; contado = Missoes.foto(corrida); cumpridas = []; ganhas = []; passou = false; mostrarVidas(); placar();
   tela.perto = tela.giro = 0; // câmera já atrás do bicho, sem a virada do menu
@@ -103,7 +106,7 @@ function montarCenarios() {
   $('abrir-loja').textContent = salvo.terror ? 'Skins de terror' : 'Loja';
   $('cenarios').hidden = salvo.terror; $('castelo').hidden = !salvo.terror;
   $('castelo').textContent = `${k.nome}: ${k.nivel.nome.toLowerCase()}, petiscos ${vezes(k.nivel.bonus)}`;
-  $('cenarios').innerHTML = Object.entries(CENARIOS).filter(e => !e[1].terror).sort((a, b) => a[1].nivel.bonus - b[1].nivel.bonus).map(([id, k]) => `<button data-id="${id}" aria-pressed="${k === cenario()}">${k.nome}<span>${k.nivel.nome}, petiscos&nbsp;${vezes(k.nivel.bonus)}</span></button>`).join('');
+  $('cenarios').innerHTML = `<button data-id="${VIAGEM.id}" aria-pressed="${k === VIAGEM}">${VIAGEM.nome}<span>${VIAGEM.nivel.nome}</span></button>` + Object.entries(CENARIOS).filter(e => !e[1].terror).sort((a, b) => a[1].nivel.bonus - b[1].nivel.bonus).map(([id, k]) => `<button data-id="${id}" aria-pressed="${k === cenario()}">${k.nome}<span>${k.nivel.nome}, petiscos&nbsp;${vezes(k.nivel.bonus)}</span></button>`).join('');
   $('desafio').textContent = cenario().nivel.desafio; mostrarRecorde();
   verEscolhido();
   for (const e of $('cenarios').children) e.onclick = () => {
@@ -268,7 +271,7 @@ function botaoDenunciar(apelido, cenario) {
 }
 async function verRanking(id) {
   visto = id;
-  $('r-cenarios').innerHTML = Object.entries(CENARIOS).sort((a, b) => a[1].nivel.bonus - b[1].nivel.bonus).map(([c, k]) => `<button data-id="${c}" aria-pressed="${c === id}">${k.nome}</button>`).join('');
+  $('r-cenarios').innerHTML = [[VIAGEM.id, VIAGEM], ...Object.entries(CENARIOS).sort((a, b) => a[1].nivel.bonus - b[1].nivel.bonus)].map(([c, k]) => `<button data-id="${c}" aria-pressed="${c === id}">${k.nome}</button>`).join('');
   for (const e of $('r-cenarios').children) e.onclick = () => { verRanking(e.dataset.id); $('r-cenarios').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); };
   aVista($('r-cenarios'));
   $('r-aviso').textContent = 'Buscando...'; $('r-lista').replaceChildren();
@@ -300,7 +303,7 @@ async function oferecerRanking(p, metros) {
     try {
       const r = await Ranking.enviar(p.cenario, { partida: id, jogador: salvo.jogador, apelido, bicho: p.bicho, metros });
       salvo.apelido = apelido; salvo.enviados[p.cenario] = r.metros; salvar();
-      texto = `${r.posicao}º lugar em ${CENARIOS[p.cenario].nome}!`;
+      texto = `${r.posicao}º lugar ${emCenario(p.cenario)}!`;
       if (partida === p) Som.tocar('comprar');
     } catch (erro) {
       resolvido = erro.codigo === 409 || erro.codigo === 422;
@@ -431,7 +434,8 @@ function fimDaAula() {
 function comecar() {
   const p = partida = { id: Ranking.comecar(idCenario()), cenario: idCenario(), bicho: ficha().id };
   p.id.then(n => { p.numero = n; });
-  corrida = new Corrida(bicho(), Math.random, Compras.dobro(salvo) ? { ...cenario().nivel, bonus: cenario().nivel.bonus * 2 } : cenario().nivel); sobra = 0; guardados = 0; Missoes.renovar(salvo); contado = Missoes.foto(corrida); cumpridas = []; ganhas = []; passou = false; tela.particulas = []; Musica.recomecar(); Som.ligar(); Som.tocar('comecar');
+  const fator = Compras.dobro(salvo) ? 2 : 1, { nivel } = cenario();
+  corrida = p.cenario === VIAGEM.id ? new Viagem(bicho(), Math.random, fator) : new Corrida(bicho(), Math.random, { ...nivel, bonus: nivel.bonus * fator }); sobra = 0; guardados = 0; Missoes.renovar(salvo); contado = Missoes.foto(corrida); cumpridas = []; ganhas = []; passou = false; tela.particulas = []; Musica.recomecar(); Som.ligar(); Som.tocar('comecar');
   mostrarVidas(); guardarCorrida();
   mostrar('jogando'); placar(); document.activeElement?.blur();
 }
@@ -445,7 +449,7 @@ function mostrarAtivos() {
   const j = corrida, k = j.chefe, m = j.multiplicador;
   $('a-escudo').hidden = !j.escudo; barra('a-dobro', j.tDobro / BONUS.dobro.dura); barra('a-ima', j.tIma / BONUS.ima.dura);
   barra('a-combo', j.combo >= 10 && j.tCombo / COMBO.dura, `Combo ${j.combo}${m > 1 ? ' ' + vezes(m) : ''}`); $('a-combo').classList.toggle('nivel', m > 1);
-  barra('chefe', k && k.fase !== 'sai' && !j.fim && 1 - k.onda / k.ondas, cenario().chefe.nome);
+  barra('chefe', k && k.fase !== 'sai' && !j.fim && 1 - k.onda / k.ondas, CENARIOS[aqui()].chefe.nome);
 }
 function placar() {
   mostrarAtivos();
@@ -474,9 +478,9 @@ function convidar(d, interrompida) {
   history.replaceState(history.state, '', location.pathname); // recarregar a página não convida de novo
   if (interrompida) try { localStorage.setItem(CHAVE_CORRIDA, JSON.stringify(interrompida)); } catch { /* sem armazenamento */ }
   miniatura($('cv-bicho'), BICHOS.find(b => b.id === d.bicho));
-  $('cv-metros').textContent = d.metros + ' m'; $('cv-onde').textContent = `com ${BICHOS.find(b => b.id === d.bicho).nome} no cenário ${CENARIOS[d.cenario].nome}. Você passa essa marca?`;
+  $('cv-metros').textContent = d.metros + ' m'; $('cv-onde').textContent = `com ${BICHOS.find(b => b.id === d.bicho).nome} ${noCenario(d.cenario)}. Você passa essa marca?`;
   $('cv-aceitar').onclick = () => {
-    desafio = d; salvo.terror = !!CENARIOS[d.cenario].terror; if (!salvo.terror) salvo.cenario = d.cenario;
+    desafio = d; salvo.terror = !!cenarioDe(d.cenario).terror; if (!salvo.terror) salvo.cenario = d.cenario;
     montarCenarios(); escolher(d.bicho); jogar();
   };
   $('cv-nao').onclick = () => { menu(); if (interrompida) retomarCorrida(interrompida); };
@@ -510,12 +514,12 @@ function registrarFim() {
   if (m > recordeAntes) salvo.recordes[chaveRecorde()] = m; salvar(); esquecerCorrida();
 }
 function terminar() {
-  const m = Math.floor(corrida.dist), antes = recordeAntes, bonus = corrida.nivel.bonus;
+  const m = Math.floor(corrida.dist), antes = recordeAntes, viajou = corrida instanceof Viagem, bonus = viajou ? 1 : corrida.nivel.bonus;
   $('f-metros').textContent = m + ' m';
-  $('f-texto').textContent = m > antes ? (antes ? `Novo recorde! O anterior era ${antes} m.` : `Primeiro recorde em ${cenario().nome}!`) : `Seu recorde com ${bicho().nome} em ${cenario().nome} é ${antes} m.`;
+  $('f-texto').textContent = m > antes ? (antes ? `Novo recorde! O anterior era ${antes} m.` : `Primeiro recorde ${emCenario(idCenario())}!`) : `Seu recorde com ${bicho().nome} ${emCenario(idCenario())} é ${antes} m.`;
   const { petiscos, extra } = corrida;
-  $('f-petiscos').textContent = `+${corrida.ganhos} petiscos${extra || (bonus > 1 && petiscos) ? ` (${petiscos} ${petiscos === 1 ? 'pego' : 'pegos'}${bonus > 1 ? `, ${vezes(bonus)} do cenário` : ''}${extra ? ', mais combo e extras' : ''})` : ''}, ${Conta.saldo(salvo)} no total`;
-  $('f-feitos').textContent = [corrida.melhorCombo >= 10 && `Melhor combo: ${corrida.melhorCombo}`, corrida.chefes && `Chefes vencidos: ${corrida.chefes}`].filter(Boolean).join('. ');
+  $('f-petiscos').textContent = `+${corrida.ganhos} petiscos${extra || ((bonus > 1 || viajou) && petiscos) ? ` (${petiscos} ${petiscos === 1 ? 'pego' : 'pegos'}${bonus > 1 ? `, ${vezes(bonus)} do cenário` : viajou ? ', com o bônus de cada cenário' : ''}${extra ? ', mais combo e extras' : ''})` : ''}, ${Conta.saldo(salvo)} no total`;
+  $('f-feitos').textContent = [viajou && corrida.etapa && `Portais atravessados: ${corrida.etapa}`, corrida.melhorCombo >= 10 && `Melhor combo: ${corrida.melhorCombo}`, corrida.chefes && `Chefes vencidos: ${corrida.chefes}`].filter(Boolean).join('. ');
   $('f-missoes').textContent = cumpridas.map(m => `Missão cumprida: ${Missoes.texto(m)}. +${m.premio}`).join(' ');
   $('f-album').textContent = ganhas.map(q => `Figurinha nova: ${q.nome}.${Conquistas.premio(q) ? ` ${Conquistas.premio(q).nome} liberado na loja!` : ''}`).join(' ');
   const d = alvo(); $('f-desafio').textContent = !d ? '' : m > d.metros ? `Você bateu a marca do seu amigo, de ${d.metros} m! Desafie de volta.` : `Seu amigo fez ${d.metros} m. ${m === d.metros ? 'Empate! Falta 1 m para passar.' : `Faltaram ${d.metros - m} m para empatar.`}`;
@@ -614,13 +618,14 @@ function quadro(agora) {
       if (e.tipo === 'escudo') { tela.soltar('estrela', corrida.x, .6); tela.tremor = .5; }
       if (e.tipo === 'bonus') tela.soltar('brilho', corrida.x, corrida.y + .6);
       if (e.tipo === 'ataque') tela.tremor = Math.max(tela.tremor, .3);
-      if (e.tipo === 'venceu') { $('cumprida').textContent = `${cenario().chefe.nome} foi embora! +${Math.floor(CHEFE.premio * corrida.nivel.bonus)} petiscos`; apagarAviso(); tela.soltar('vida', corrida.x, corrida.y + .7); }
+      if (e.tipo === 'venceu') { $('cumprida').textContent = `${CENARIOS[aqui()].chefe.nome} foi embora! +${Math.floor(CHEFE.premio * corrida.nivel.bonus)} petiscos`; apagarAviso(); tela.soltar('vida', corrida.x, corrida.y + .7); }
+      if (e.tipo === 'portal') { tela.clarao = 1; $('cumprida').textContent = CENARIOS[e.cenario].nome; apagarAviso(); }
       if (e.tipo === 'pisada') tela.tremor = Math.max(tela.tremor, .6);
       if (e.tipo === 'batida') { tela.soltar('estrela', corrida.x, .7); tela.tremor = 1; }
       if (e.tipo === 'fim') { espera = 1.1; registrarFim(); }
     }
     placar(); mostrarAula();
-    if (corrida.fim) Musica.parar(); else Musica.tocar(idCenario(), 1 + Math.min(.15, corrida.dist / 8000));
+    if (corrida.fim) Musica.parar(); else Musica.tocar(aqui(), 1 + Math.min(.15, corrida.dist / 8000));
     if (corrida.completa) fimDaAula();
     if ((desdeGuardar += d) >= 1) { desdeGuardar = 0; guardarCorrida(); salvar(); } // para quando o aparelho fecha sem avisar
     if (corrida.fim && (espera -= d) <= 0) terminar();

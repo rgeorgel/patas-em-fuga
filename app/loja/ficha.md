@@ -14,6 +14,7 @@
 >
 > • Sete bichos, cada um com pulo, velocidade e poder próprios
 > • Sete cenários: rua, casa, telhados, terra de gigantes, fundo do mar, espaço e um castelo mal-assombrado
+> • Modo Viagem: atravesse portais de um cenário para o outro na mesma corrida
 > • Um chefe diferente em cada cenário, a cada 1.000 metros
 > • Escudo, ímã e petiscos em dobro pelo caminho, e combos que valem mais
 > • Skins, roupas e acessórios para trocar pelos petiscos que você junta

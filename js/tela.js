@@ -3,7 +3,7 @@ const mistura = (a, b, t) => a + (b - a) * t;
 class Tela {
   constructor(canvas) {
     this.canvas = canvas; this.c = canvas.getContext('2d');
-    this.perto = 1; this.base = 0; this.giro = 1; this.tremor = 0; this.t = 0; this.pulinho = 0; this.particulas = [];
+    this.perto = 1; this.base = 0; this.giro = 1; this.tremor = 0; this.t = 0; this.pulinho = 0; this.clarao = 0; this.particulas = [];
     this.calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
   }
   ajustar() {
@@ -18,7 +18,8 @@ class Tela {
       this.particulas.push({ tipo, x, y, z: 0, vx: Math.cos(a) * v * (tipo === 'poeira' ? .9 : 1.4), vy: tipo === 'poeira' ? v * .5 : Math.sin(a) * v * 1.4 + .8, t: 0, dura: .4 + Math.random() * .3, r: 2.5 + Math.random() * 3.5 });
     }
   }
-  desenhar(j, d, { cenario, menu, painel, acessorio, roupa }) {
+  // portal: { z, cenario } do outro lado, ou nada. O que está além dele não aparece.
+  desenhar(j, d, { cenario, menu, painel, acessorio, roupa, portal }) {
     const c = this.c, { w, h } = this, S = cenario.cores; this.t += d;
     // Transições suaves entre menu, corrida e fim.
     const alvo = menu ? 1 : j.fim ? 1 : 0, vira = menu || j.fim ? 1 : 0;
@@ -27,7 +28,7 @@ class Tela {
     const base = Math.max(h * .3, Math.min(h * .72, (painel || h * .74) - h * .025));
     this.base = this.base ? this.base + (base - this.base) * Math.min(1, d * 7) : base;
     this.giro += Math.sign(vira - this.giro) * Math.min(Math.abs(vira - this.giro), d * 3.2);
-    this.tremor = Math.max(0, this.tremor - d * 2.5); this.pulinho = Math.max(0, this.pulinho - d * 2.2);
+    this.tremor = Math.max(0, this.tremor - d * 2.5); this.pulinho = Math.max(0, this.pulinho - d * 2.2); this.clarao = Math.max(0, this.clarao - d * 2.2);
 
     c.setTransform(this.d, 0, 0, this.d, 0, 0);
     if (this.tremor && !this.calmo) c.translate(Math.sin(this.t * 70) * 7 * this.tremor, Math.cos(this.t * 55) * 5 * this.tremor);
@@ -38,6 +39,7 @@ class Tela {
     const camX = j.x * mistura(mistura(.35, .55, emPe), 1, this.perto);
     const P = (X, z) => { const s = foco / (Math.max(z, -3.7) + foco); return [w / 2 + (X - camX) * U * s, hor + (chao - hor) * s, U * s]; };
 
+    const livre = c.getTransform(), fimDaVista = portal ? portal.z : Infinity;
     cenario.fundo(c, w, h, hor, j.dist, camX);
     c.fillStyle = S.lado; c.fillRect(-10, hor, w + 20, h - hor + 10);
     const longe = REGRAS.visao, tras = -3.7;
@@ -54,7 +56,7 @@ class Tela {
 
     // Buracos: vão escuro com a parede do prédio seguinte ao fundo.
     if (!menu) for (const o of j.itens) {
-      if (o.tipo !== 'buraco' || (j.fim && o.z < 3)) continue;
+      if (o.tipo !== 'buraco' || o.z > fimDaVista || (j.fim && o.z < 3)) continue;
       const z0 = Math.max(tras, o.z - o.comp / 2), z1 = Math.min(longe, o.z + o.comp / 2); if (z1 <= z0) continue;
       const a = P(-1.72, z0), b = P(1.72, z0), e = P(1.72, z1), f = P(-1.72, z1), alt = a[1] - f[1];
       c.save(); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(e[0], e[1]); c.lineTo(f[0], f[1]); c.closePath(); c.clip();
@@ -98,7 +100,7 @@ class Tela {
       por(s * (2.95 + (id * 7 % 3) * .25), i * 4.5 - resto - 1, 0, 0, () => E[id % E.length](c, this.t));
     }
     if (!menu) for (const o of j.itens) {
-      if (o.tipo === 'buraco' || (menu && MONSTROS[o.tipo]) || o.z > longe || (j.fim && o.z < 1 && !o.voa)) continue;
+      if (o.tipo === 'buraco' || (menu && MONSTROS[o.tipo]) || o.z > longe || o.z > fimDaVista || (j.fim && o.z < 1 && !o.voa)) continue;
       if (o.tipo === 'petisco') por(o.pista, o.z, o.y + .3 + Math.sin(this.t * 5 + o.z) * .04, .16, () => { c.scale(Math.cos(this.t * 3 + o.z * .4) * .3 + .75, 1); PETISCOS[j.bicho.petisco](c); });
       else if (o.tipo === 'bonus') { por(o.pista, o.z, o.y + .38 + Math.sin(this.t * 5) * .05, .24, () => { forma(c, 'rgba(255,255,255,.4)', elipse(0, 0, 37 + Math.sin(this.t * 8) * 3)); c.scale(1.25, 1.25); DESENHO_BONUS[o.bonus](c); }); fila[fila.length - 1].brilha = true; }
       else if (o.chefe) {
@@ -116,6 +118,7 @@ class Tela {
         else por(o.pista, o.z, 0, .44, () => f(c, o.giro));
       }
     }
+    if (portal && portal.z > -2) por(0, portal.z, 0, 0, () => this.desenharPortal(portal, P, quadro, { hor, camX, dist: j.dist, livre, longe }));
     if (chefe) {
       // Vai embora pelo alto, girando. Um pouco atrás dos ataques que saem dele.
       const u = chefe.fase === 'sai' ? chefe.t / CHEFE.saida : 0;
@@ -175,5 +178,26 @@ class Tela {
       const q = P(p.x, p.z), k = 1 - p.t / p.dura, r = p.r * k * q[2] / 100;
       forma(c, { poeira: '#e9e6f2', brilho: '#ffe45c', estrela: '#fff', fogo: p.t < .15 ? '#ffd23f' : '#ff6a2b', ima: '#7fe0ff', vida: '#ff5a6e', bolha: 'rgba(220,248,255,.75)' }[p.tipo], elipse(q[0], q[1] - p.y * q[2], r));
     }
+    if (this.clarao) { c.setTransform(this.d, 0, 0, this.d, 0, 0); c.fillStyle = `rgba(255,255,255,${this.clarao * (this.calmo ? .3 : .85)})`; c.fillRect(0, 0, w, h); }
+  }
+  // Arco com o próximo cenário visto por dentro. A fila de desenho encolhe tudo conforme a distância; aqui a conta é na tela (livre).
+  desenharPortal({ z, cenario }, P, quadro, { hor, camX, dist, livre, longe }) {
+    const c = this.c, { w, h } = this, [x, y, u] = P(0, z), S = cenario.cores, L = 1.78 * u, alto = 1.25 * u;
+    const arco = k => { c.beginPath(); c.moveTo(x - L * k, y); c.lineTo(x - L * k, y - alto); c.arc(x, y - alto, L * k, Math.PI, 0); c.lineTo(x + L * k, y); };
+    const brilho = this.calmo ? .5 : .5 + Math.sin(this.t * 5) * .5;
+    c.save(); c.setTransform(livre);
+    c.save(); arco(1); c.closePath(); c.clip();
+    cenario.fundo(c, w, h, hor, dist, camX); c.fillStyle = S.lado; c.fillRect(-10, hor, w + 20, h - hor + 10);
+    quadro(-1.72, 1.72, z, longe, S.borda); quadro(-1.5, 1.5, z, longe, S.pista);
+    for (const X of [-.5, .5]) quadro(X - .025, X + .025, z, longe, S.faixa);
+    c.fillStyle = `rgba(255,255,255,${.14 + brilho * .1})`; c.fillRect(-10, -10, w + 20, h + 20);
+    c.restore();
+    c.lineJoin = 'round'; c.lineCap = 'butt';
+    for (const [cor, larg] of [[TINTA, .3], ['#7b4bd6', .22], ['#dcf045', .07 + brilho * .05]]) { c.strokeStyle = cor; c.lineWidth = Math.max(1, u * larg); arco(1); c.stroke(); }
+    for (let i = 0; i < 9; i++) { // faíscas que correm pelo arco
+      const a = Math.PI * (1 + ((i / 9 + (this.calmo ? 0 : this.t * .12)) % 1));
+      forma(c, i % 2 ? '#fff' : '#7fe0ff', elipse(x + Math.cos(a) * L, y - alto + Math.sin(a) * L, Math.max(.8, u * .05)));
+    }
+    c.restore();
   }
 }
