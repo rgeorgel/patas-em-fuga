@@ -18,7 +18,7 @@ test('corrida honesta nunca é mais rápida do que o servidor aceita', () => {
   }
 });
 
-const Ranking = (() => { const c = { location: { hostname: 'x' }, crypto }; return vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js/nativo.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '../js/ranking.js'), 'utf8').replace(/RANKING_NO_AR = '.*'/, "RANKING_NO_AR = ''") + ';Ranking', c); })();
+const Ranking = (() => { const c = { location: { hostname: 'x' }, crypto, setTimeout }; return vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../js/nativo.js'), 'utf8') + fs.readFileSync(path.join(__dirname, '../js/ranking.js'), 'utf8').replace(/RANKING_NO_AR = '.*'/, "RANKING_NO_AR = ''") + ';Ranking', c); })();
 test('quem entra no top 10', () => {
   const cheio = Array.from({ length: 10 }, (_, i) => ({ metros: 1000 - i * 100 })); // último: 100
   assert.ok(Ranking.entra([], 5)); assert.ok(!Ranking.entra([], 0));
@@ -26,7 +26,22 @@ test('quem entra no top 10', () => {
   assert.ok(!Ranking.entra(cheio, 400, 400), 'não supera a própria marca');
 });
 test('sem endereço, o jogo segue sem ranking', async () => {
-  assert.equal(await Ranking.comecar('rua'), null);
+  assert.equal(await Ranking.comecar('rua', undefined, []), null);
   await assert.rejects(Ranking.top('rua'));
   assert.match(Ranking.novoJogador(), /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
+});
+test('começo da corrida: insiste se a conexão falha, e para quando não adianta', async () => {
+  const pedir = Ranking.pedir, falha = codigo => Object.assign(new Error('falhou'), { codigo });
+  const tentar = async (respostas, vale) => {
+    let vezes = 0;
+    Ranking.pedir = async () => { const r = respostas[Math.min(vezes++, respostas.length - 1)]; if (r instanceof Error) throw r; return { partida: r }; };
+    return [await Ranking.comecar('rua', vale, [0, 0, 0]), vezes];
+  };
+  try {
+    assert.deepEqual(await tentar(['n1']), ['n1', 1]);
+    assert.deepEqual(await tentar([falha(), falha(503), falha(429), 'n2']), ['n2', 4]);
+    assert.deepEqual(await tentar([falha()]), [null, 4], 'desiste depois da última espera');
+    assert.deepEqual(await tentar([falha(404), 'n3']), [null, 1], 'recusa do servidor não muda tentando de novo');
+    assert.deepEqual(await tentar([falha(), 'n4'], () => false), [null, 1], 'a corrida já acabou');
+  } finally { Ranking.pedir = pedir; }
 });

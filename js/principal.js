@@ -346,10 +346,17 @@ async function verRanking(cenario) {
 const abrirRanking = (id, trio = salvo.trio) => { vistoTrio = trio; corrida = new Corrida(bicho()); mostrar('ranking'); $('r-voltar').focus({ preventScroll: true }); verRanking(id); };
 // Fim de corrida: se a marca cabe no top 10, pede o apelido. Quem tem conta entra direto, com o seu usuário.
 async function oferecerRanking(p, metros) {
-  $('f-ranking').hidden = true; $('f-lugar').textContent = ''; $('f-ranking').onsubmit = e => e.preventDefault();
-  const id = await p.id; if (!id) return;
-  let top; try { top = await Ranking.top(p.ranking); } catch { return; }
-  if (partida !== p || !noFim() || !Ranking.entra(top, metros, salvo.enviados[p.ranking])) return;
+  $('f-ranking').hidden = $('f-tentar').hidden = true; $('f-lugar').textContent = ''; $('f-ranking').onsubmit = e => e.preventDefault();
+  if (!Ranking.entra([], metros, salvo.enviados[p.ranking])) return; // não passa a marca que já está lá
+  const id = await Promise.race([p.id, new Promise(ok => setTimeout(ok, 3000))]); let top = null; // entre uma tentativa e outra, o aviso não espera
+  try { top = await Ranking.top(p.ranking); } catch { /* avisa abaixo */ }
+  if (partida !== p || !noFim() || top && !Ranking.entra(top, metros, salvo.enviados[p.ranking])) return;
+  if (!id) { $('f-lugar').textContent = 'Sem conexão com o ranking no começo da corrida. Esta marca ficou só neste aparelho.'; return; }
+  if (!top) {
+    $('f-lugar').textContent = 'Sem conexão com o ranking.'; $('f-tentar').hidden = false;
+    $('f-tentar').onclick = () => { $('denovo').focus({ preventScroll: true }); oferecerRanking(p, metros); };
+    return;
+  }
   $('apelido').value = salvo.conta?.nome || salvo.apelido; $('apelido').readOnly = !!salvo.conta;
   const enviar = async () => {
     if ($('f-enviar').disabled) return;
@@ -363,7 +370,7 @@ async function oferecerRanking(p, metros) {
       if (partida === p) Som.tocar('comprar');
     } catch (erro) {
       resolvido = erro.codigo === 409 || erro.codigo === 422;
-      texto = erro.codigo ? erro.message : 'Sem conexão com o ranking. Tente de novo.';
+      texto = erro.codigo === 422 && p.tarde ? 'A conexão falhou no começo e não deu para conferir o tempo desta corrida.' : erro.codigo ? erro.message : 'Sem conexão com o ranking. Tente de novo.';
     }
     $('f-enviar').disabled = false;
     if (partida !== p || !noFim()) return;
@@ -489,8 +496,9 @@ function fimDaAula() {
 }
 function comecar() {
   if (salvo.trio) salvo.bicho = salvo.equipe[0];
-  const quem = quemCorre(idCenario()), p = partida = { id: Ranking.comecar(quem.ranking), ...quem };
-  p.id.then(n => { p.numero = n; });
+  const quem = quemCorre(idCenario()), p = partida = { ...quem }, inicio = performance.now();
+  p.id = Ranking.comecar(quem.ranking, () => partida === p && !corrida.fim);
+  p.id.then(n => { p.numero = n; p.tarde = performance.now() - inicio > 3000; }); // 3 s: a folga que o servidor dá
   const fator = Compras.dobro(salvo) ? 2 : 1, { nivel } = cenario();
   corrida = p.cenario === VIAGEM.id ? new Viagem(bicho(), Math.random, fator) : new Corrida(bicho(), Math.random, { ...nivel, bonus: nivel.bonus * fator }); if (p.equipe) corrida.reservas = fichasDe(p.equipe.slice(1)); sobra = 0; guardados = 0; Missoes.renovar(salvo); contado = Missoes.foto(corrida); cumpridas = []; ganhas = []; passou = false; tela.particulas = []; Musica.recomecar(); Som.ligar(); Som.tocar('comecar');
   mostrarVidas(); guardarCorrida();

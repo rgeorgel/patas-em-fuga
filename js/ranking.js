@@ -20,8 +20,16 @@ async function chamarApi(caminho, metodo, corpo, sessao, espera = 6000) {
 const Ranking = {
   pedir: (caminho, metodo = 'GET', corpo) => chamarApi(`ranking/${caminho}`, metodo, corpo),
   top(cenario) { return this.pedir(cenario); },
-  // Devolve o número da partida, ou null sem conexão.
-  comecar(cenario) { return this.pedir(`${cenario}/partidas`, 'POST').then(d => d.partida, () => null); },
+  // Devolve o número da partida, ou null sem conexão. Insiste enquanto "vale" (a corrida ainda está acontecendo):
+  // sem número ela não entra no ranking. O servidor conta o tempo a partir daqui, por isso as tentativas param após cerca de um minuto.
+  async comecar(cenario, vale = () => true, esperas = [1, 2, 4, 5, 5, 5, 10, 10, 10]) {
+    for (let i = 0; ; i++) {
+      try { return (await this.pedir(`${cenario}/partidas`, 'POST')).partida; }
+      catch (erro) { if (i >= esperas.length || erro.codigo >= 400 && erro.codigo < 500 && erro.codigo !== 429) return null; }
+      await new Promise(ok => setTimeout(ok, esperas[i] * 1000));
+      if (!vale()) return null;
+    }
+  },
   enviar(cenario, marca) { return this.pedir(cenario, 'POST', marca); },
   entra(top, metros, enviado = 0) { return metros > enviado && metros > 0 && (top.length < 10 || metros > top[top.length - 1].metros); },
   denunciar(cenario, apelido, jogador) { return this.pedir(`${cenario}/denuncias`, 'POST', { apelido, jogador }); },
