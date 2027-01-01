@@ -1,6 +1,6 @@
 # API do ranking e das contas
 
-.NET 10 + Postgres, em docker-compose. Um top 10 por cenário e um da Viagem, com a melhor marca de cada jogador, e contas que guardam petiscos, itens da loja e recordes.
+.NET 10 + Postgres, em docker-compose. Um top 10 por cenário e um da Viagem, e outro tanto para o revezamento (`rua-trio`), com a melhor marca de cada jogador, e contas que guardam petiscos, itens da loja e recordes.
 
 ## Rodar aqui
 

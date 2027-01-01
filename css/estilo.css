@@ -26,6 +26,10 @@ button:active { transform: scale(.96) }
 #bichos button { padding: 0; width: 64px; height: 64px; overflow: hidden; border-radius: 20px }
 canvas { display: block } #bichos canvas { width: 100%; height: 100% }
 [aria-pressed=true]:is(#bichos button, .itens button) { background: var(--bola); box-shadow: inset 0 0 0 4px var(--tinta) }
+#bichos button { position: relative } .trio #bichos [aria-pressed=true]::after { content: attr(data-ordem); position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--tinta); color: var(--papel); font-size: 13px; line-height: 20px }
+#equipe { grid-column: 1 / -1; margin: 0; text-align: center; font-weight: 800 } #menu .acoes #revezar { padding: 8px 2px; font-size: 13px } #jogar:disabled { opacity: .5; cursor: default }
+:is(#revezar, #r-trio)[aria-pressed=true] { background: var(--tinta); color: var(--papel) } #r-trio { margin-left: auto; margin-right: 8px }
+#reservas { padding: 4px 10px; gap: 2px } #reservas canvas { width: 36px; height: 36px }
 .barra { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 8px; margin-top: 6px; font-size: 14px }
 .barra div { height: 12px; border-radius: 9px; background: var(--leve); overflow: hidden }
 .barra i { display: block; height: 100%; border-radius: 9px; background: #12a594; transition: width .5s cubic-bezier(.2, 1.4, .4, 1) }
@@ -102,7 +106,7 @@ input { font: inherit; font-weight: 800; flex: 1 1 150px; min-height: 48px; padd
   #bichos button { flex: 1 0 42px; width: auto; height: 58px; border-radius: 14px } #bichos canvas { width: 100%; max-width: 64px; height: auto; margin: auto } .painel { padding: 14px; bottom: calc(12px + var(--baixo)) } h2 { font-size: 26px }
   .itens { grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)) } .itens canvas { width: 76px; height: 76px }
 }
-@media (max-width: 700px) { .dica { display: none } p { font-size: 15px } #castelo, #cenarios, #desafio { order: 1 } #cenarios { overflow-x: auto; min-width: 0; scrollbar-width: none } #cenarios button { flex: 0 0 39% } #menu .acoes { order: 2 } #frase { display: none } .forte { min-height: 54px } }
-@media (max-height: 520px) and (min-width: 701px) { #menu { column-gap: 14px } #menu .acoes { max-width: 236px; gap: 6px } #menu .acoes button:not(.forte) { padding: 4px 6px; font-size: 15px } #cenarios { overflow-x: auto; min-width: 0; scrollbar-width: none } #cenarios button { flex: 0 0 25% } #bichos { max-width: 240px; gap: 8px } #bichos button { width: 54px; height: 54px; border-radius: 14px } }
+@media (max-width: 700px) { #menu .acoes #revezar { font-size: 14px } .trio #menu :is(.barra, #desafio) { display: none } .dica { display: none } p { font-size: 15px } #castelo, #cenarios, #desafio { order: 1 } #cenarios { overflow-x: auto; min-width: 0; scrollbar-width: none } #cenarios button { flex: 0 0 39% } #menu .acoes { order: 2 } #frase { display: none } .forte { min-height: 54px } }
+@media (max-height: 520px) and (min-width: 701px) { #menu { column-gap: 14px } #menu .acoes { max-width: 262px; gap: 6px } #menu .acoes button:not(.forte) { padding: 4px 6px; font-size: 15px } #cenarios { overflow-x: auto; min-width: 0; scrollbar-width: none } #cenarios button { flex: 0 0 25% } #bichos { max-width: 240px; gap: 8px } #bichos button { width: 54px; height: 54px; border-radius: 14px } }
 @media (max-height: 520px) { #conta { max-height: calc(100% - 16px - var(--cima) - var(--baixo)) } h1, .dica, #frase, #recorde, #desafio { display: none } :is(#ajuda, #cumprida, #chefe) { top: calc(72px + var(--cima)) } #chefe:not([hidden]) ~ #cumprida { top: calc(124px + var(--cima)) } .painel { padding: 10px 14px; bottom: calc(8px + var(--baixo)) } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important } }

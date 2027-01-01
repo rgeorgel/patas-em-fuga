@@ -11,7 +11,7 @@ const CONQUISTAS = [
     desenho(c) { for (const [i, x, y] of [[4, -36, -34], [2, 36, -34], [0, -28, 0], [1, 28, 0]]) { c.save(); c.translate(x, y); c.scale(.62, .62); desenharBicho(c, BICHOS[i], {}, true); c.restore(); } } },
   { id: 'volta', nome: 'Volta ao mundo', texto: 'Corra 300 m em todos os cenários com o mesmo bicho (o castelo não conta)', alvo: cenariosClaros().length,
     valor: r => Math.max(...BICHOS.map(b => cenariosClaros().filter(c => r[`${b.id}:${c}`] >= 300).length)), bicho: 'papagaio' },
-  { id: 'maratona', nome: 'Maratonista', texto: 'Chegue a 3000 m em uma corrida', alvo: 3000, unidade: ' m', valor: r => Math.max(0, ...Object.values(r)), bicho: 'cachorro' },
+  { id: 'maratona', nome: 'Maratonista', texto: 'Chegue a 3000 m em uma corrida', alvo: 3000, unidade: ' m', valor: r => Math.max(0, ...BICHOS.map(b => recordeCom(r, b.id))), bicho: 'cachorro' },
   { id: 'coragem', nome: 'Sem medo', texto: 'Corra 500 m no castelo mal-assombrado', alvo: 500, unidade: ' m', valor: r => Math.max(0, ...BICHOS.map(b => r[`${b.id}:castelo`] || 0)), bicho: 'gato' },
   { id: 'intocavel', nome: 'Intocável', texto: 'Corra 1000 m sem bater', alvo: 1000, naCorrida: true, valor: (r, j) => j ? j.dist - j.batidaEm : 0, bicho: 'raposa' },
   { id: 'combo', nome: 'Boca cheia', texto: 'Faça um combo de 80 petiscos', alvo: 80, naCorrida: true, valor: (r, j) => j ? j.melhorCombo : 0,

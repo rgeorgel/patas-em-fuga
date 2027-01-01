@@ -3,7 +3,7 @@ const mistura = (a, b, t) => a + (b - a) * t;
 class Tela {
   constructor(canvas) {
     this.canvas = canvas; this.c = canvas.getContext('2d');
-    this.perto = 1; this.base = 0; this.giro = 1; this.tremor = 0; this.t = 0; this.pulinho = 0; this.clarao = 0; this.particulas = [];
+    this.perto = 1; this.base = 0; this.giro = 1; this.tremor = 0; this.t = 0; this.pulinho = 0; this.clarao = 0; this.saindo = null; this.particulas = [];
     this.calmo = matchMedia('(prefers-reduced-motion:reduce)').matches;
   }
   ajustar() {
@@ -11,6 +11,8 @@ class Tela {
     this.w = r.width; this.h = r.height; this.d = d;
     this.canvas.width = Math.round(r.width * d); this.canvas.height = Math.round(r.height * d);
   }
+  // Revezamento: quem saiu dá uma cambalhota para o lado enquanto o próximo entra com um pulinho.
+  trocar(bicho, j) { this.saindo = { bicho, x: j.x, lado: j.x > 0 ? -1 : 1, t: 0 }; this.pulinho = 1; this.soltar('vida', j.x, .7); }
   soltar(tipo, x, y) {
     const n = this.calmo ? 3 : ({ poeira: 7, brilho: 7, estrela: 12, fogo: 1, ima: 1, vida: 14, bolha: 1 })[tipo];
     for (let i = 0; i < n; i++) {
@@ -164,6 +166,12 @@ class Tela {
         const u = 1 - j.tPoder / j.bicho.poder.dura - a; if (u <= 0) continue;
         c.strokeStyle = `rgba(255,255,255,${Math.max(0, .9 - u)})`; c.lineWidth = 7; c.beginPath(); c.ellipse(0, -60, 50 + u * 200, 40 + u * 150, 0, 0, TAU); c.stroke();
       }
+    });
+    const s = this.saindo;
+    if (s && (menu || (s.t += d) > .9)) this.saindo = null;
+    else if (s) por(s.x + s.lado * s.t * 3.2, .3 + s.t * 2, Math.max(0, s.t * 4.2 - s.t * s.t * 5), .34, () => {
+      c.globalAlpha *= Math.min(1, (.9 - s.t) * 4); if (!this.calmo) { c.translate(0, -50); c.rotate(s.lado * s.t * 7); c.translate(0, 50); }
+      desenharBicho(c, s.bicho, { ...pose, correndo: false, noAr: true, tonto: true }, true, acessorio, roupa);
     });
     fila.sort((a, b) => b.z - a.z);
     for (const f of fila) {

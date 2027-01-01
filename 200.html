@@ -15,7 +15,7 @@
 
 <div id="placar" hidden>
   <div class="ficha" id="metros"></div><div class="ficha">Petiscos: <span id="pegos"></span></div>
-  <div class="ficha" id="vidas" role="img"><i></i><i></i><i></i></div>
+  <div class="ficha" id="vidas" role="img"><i></i><i></i><i></i></div><div class="ficha" id="reservas" role="img" hidden></div>
 </div>
 <button id="pausar" class="ficha" hidden>Pausar</button>
 
@@ -30,6 +30,7 @@
 <button id="ja-sei" class="ficha" hidden>Já sei jogar</button>
 
 <section id="menu" class="painel">
+  <p id="equipe" role="status" hidden></p>
   <div id="bichos" role="group" aria-label="Escolha seu bicho"></div>
   <div class="dados">
     <h2><span id="nome"></span> <small id="especie"></small></h2>
@@ -40,7 +41,7 @@
   </div>
   <div class="acoes">
     <button id="jogar" class="forte">Jogar</button>
-    <button id="abrir-missoes"></button><button id="abrir-album"></button><button id="abrir-loja">Loja</button><button id="abrir-ranking">Ranking</button><button id="som"></button><button id="terror"></button><button id="abrir-conta"></button><button id="instalar" hidden>Instalar app</button>
+    <button id="revezar">Revezamento</button><button id="abrir-missoes"></button><button id="abrir-album"></button><button id="abrir-loja">Loja</button><button id="abrir-ranking">Ranking</button><button id="som"></button><button id="terror"></button><button id="abrir-conta"></button><button id="instalar" hidden>Instalar app</button>
     <p id="recorde"></p>
   </div>
   <p id="castelo" hidden></p>
@@ -86,7 +87,7 @@
 </section>
 
 <section id="ranking" class="painel" hidden>
-  <header><h2>Top 10</h2><button id="r-voltar">Voltar</button></header>
+  <header><h2>Top 10</h2><button id="r-trio">Revezamento</button><button id="r-voltar">Voltar</button></header>
   <div id="r-cenarios" role="group" aria-label="Cenário do ranking"></div>
   <p id="r-aviso" role="status"></p>
   <ol id="r-lista"></ol>
@@ -152,5 +153,5 @@
 </section>
 
 <script src="js/nativo.js"></script><script src="js/desenho.js"></script><script src="js/bichos.js"></script><script src="js/cenarios.js"></script><script src="js/chefes.js"></script>
-<script src="js/corrida.js"></script><script src="js/aula.js"></script><script src="js/viagem.js"></script><script src="js/tela.js"></script><script src="js/som.js"></script><script src="js/musica.js"></script><script src="js/gestos.js"></script><script src="js/ranking.js"></script><script src="js/conta.js"></script><script src="js/compras.js"></script><script src="js/missoes.js"></script><script src="js/conquistas.js"></script><script src="js/desafio.js"></script><script src="js/instalar.js"></script><script src="js/principal.js"></script>
+<script src="js/corrida.js"></script><script src="js/aula.js"></script><script src="js/viagem.js"></script><script src="js/tela.js"></script><script src="js/som.js"></script><script src="js/musica.js"></script><script src="js/gestos.js"></script><script src="js/ranking.js"></script><script src="js/conta.js"></script><script src="js/compras.js"></script><script src="js/missoes.js"></script><script src="js/conquistas.js"></script><script src="js/revezamento.js"></script><script src="js/desafio.js"></script><script src="js/instalar.js"></script><script src="js/principal.js"></script>
 </body></html>

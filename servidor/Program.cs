@@ -40,7 +40,7 @@ app.MapGet("/health/live", () => "ok");
 app.MapGet("/health", async (Banco banco, CancellationToken ct) => await banco.Responde(ct) ? Results.Ok("ok") : Results.StatusCode(503));
 
 var api = app.MapGroup("/ranking/{cenario}").RequireRateLimiting("ip")
-    .AddEndpointFilter(async (c, segue) => Regras.Cenarios.Contains((string)c.HttpContext.GetRouteValue("cenario")!)
+    .AddEndpointFilter(async (c, segue) => Regras.RankingConhecido((string)c.HttpContext.GetRouteValue("cenario")!)
         ? await segue(c) : Erro(404, "Cenário desconhecido."));
 
 api.MapGet("", (string cenario, Banco banco) => banco.Top(cenario));

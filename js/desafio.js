@@ -8,9 +8,11 @@ const Desafio = {
   // O desafio que veio no endereço, ou null se não há ou não faz sentido.
   ler(busca) {
     const [, cenario, bicho, metros] = /^([a-z]+)-([a-z]+)-([1-9]\d{0,5})$/.exec(new URLSearchParams(busca).get('desafio') || '') || [];
-    return metros <= 100000 && cenarioDe(cenario) && BICHOS.some(b => b.id === bicho) ? { cenario, bicho, metros: +metros } : null;
+    return metros <= 100000 && cenarioDe(cenario) && (bicho === Revezamento.id || BICHOS.some(b => b.id === bicho)) ? { cenario, bicho, metros: +metros } : null;
   },
-  marca: d => `${d.metros} m com ${BICHOS.find(b => b.id === d.bicho).nome} ${noCenario(d.cenario)}`,
+  // Bicho "trio": a marca é de um revezamento.
+  quem: d => d.bicho === Revezamento.id ? 'no revezamento,' : `com ${BICHOS.find(b => b.id === d.bicho).nome}`,
+  marca: d => `${d.metros} m ${Desafio.quem(d)} ${noCenario(d.cenario)}`,
   texto(d) { return `Corri ${this.marca(d)} em Patas em Fuga. Bata minha marca! ${this.link(d)}`; },
   // Retrato do bicho vestido na pista, em 1080 x 1350.
   desenhar(cv, d, { bicho, acessorio, roupa }) {
@@ -26,7 +28,7 @@ const Desafio = {
     };
     escrever('Patas em Fuga', 50, 32, '#fff', 8);
     escrever(`${d.metros} m`, 142, 98, '#dcf045', 16);
-    escrever(`com ${bicho.nome}`, 184, 28, '#fff', 8);
+    escrever(d.bicho === Revezamento.id ? 'no revezamento' : `com ${bicho.nome}`, 184, 28, '#fff', 8);
     c.fillStyle = TINTA; c.fillRect(0, h - 104, w, 104);
     escrever('Você bate essa marca?', h - 57, 36, '#dcf045', 0);
     escrever(`${cenarioDe(d.cenario).nome}  •  ${new URL(this.site).host}`, h - 23, 20, '#fff', 0, '800 {}px Nunito, sans-serif');

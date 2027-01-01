@@ -34,6 +34,11 @@ const forcaDoChefe = n => {
 };
 const REGRAS = { vidas: 3, maxVidas: 7, gravidade: 14.5, inicial: 9.5, maxima: 20, limite: 26, aceleracao: 75, visao: 46, tempoAbaixado: .65, protecao: 1.7 };
 
+// Derruba tudo o que já está à vista e fecha os buracos.
+function limparPista(j) {
+  j.itens = j.itens.filter(o => o.tipo !== 'buraco');
+  for (const o of j.itens) if (!['petisco', 'bonus'].includes(o.tipo) && !o.voa) o.voa = { t: 0, lado: o.pista > j.x || (o.pista === j.x && j.sorteio() < .5) ? 1 : -1 };
+}
 // O que cada poder faz ao começar. O efeito contínuo fica em passoDe, passa e bater.
 const ALTURA_VOO = 1.9;
 const PODERES = {
@@ -50,12 +55,7 @@ const PODERES = {
   },
   arrancada: () => {},
   casco: () => {},
-  // Derruba tudo o que já está à vista e fecha os buracos.
-  urro: j => {
-    j.itens = j.itens.filter(o => o.tipo !== 'buraco');
-    for (const o of j.itens) if (!['petisco', 'bonus'].includes(o.tipo) && !o.voa) o.voa = { t: 0, lado: o.pista > j.x || (o.pista === j.x && j.sorteio() < .5) ? 1 : -1 };
-    j.avisar('quebra');
-  }
+  urro: j => { limparPista(j); j.avisar('quebra'); }
 };
 
 class Corrida {
@@ -65,12 +65,14 @@ class Corrida {
       estica: 0, vEstica: 0, passo: 0, tempo: 0, dist: 0, vidas: REGRAS.vidas, petiscos: 0,
       protegido: 0, ritmo: 1, fim: false, energia: 0, tPoder: 0, usouDuplo: false, tRaio: 0, apagado: false, poderes: 0, batidaEm: 0,
       extra: 0, combo: 0, tCombo: 0, melhorCombo: 0, escudo: false, tDobro: 0, tIma: 0, proxBonus: ENTRE_BONUS.primeiro, chefe: null, proxChefe: CHEFE.cada, chefes: 0,
+      // Revezamento: reservas são as fichas de quem ainda vai entrar, vez é quantos já saíram e trechos, a distância em que cada um saiu.
+      reservas: [], vez: 0, trechos: [],
       itens: [], proxima: 20, eventos: []
     });
     this.encher();
   }
-  // Cópia da corrida em dados simples, para continuar depois de o aplicativo fechar. Bicho e nível são dados de novo na volta.
-  guardar() { const { bicho, sorteio, nivel, eventos, ...dados } = this; return JSON.parse(JSON.stringify(dados)); }
+  // Cópia da corrida em dados simples, para continuar depois de o aplicativo fechar. Bichos e nível são dados de novo na volta.
+  guardar() { const { bicho, reservas, sorteio, nivel, eventos, ...dados } = this; return JSON.parse(JSON.stringify(dados)); }
   static retomar(bicho, nivel, dados) {
     if (!Array.isArray(dados?.itens) || !(dados.dist >= 0) || !(dados.vidas > 0) || dados.fim) return null;
     return Object.assign(new Corrida(bicho, Math.random, nivel), dados, { eventos: [] });
@@ -315,7 +317,15 @@ class Corrida {
     this.perderCombo();
     this.batidaEm = this.dist; this.vidas--; this.vEstica = -4; this.ritmo = .5; this.protegido = REGRAS.protecao;
     this.avisar('batida');
-    if (this.vidas <= 0) { this.fim = true; this.tPoder = 0; this.pista = Math.round(this.x); this.avisar('fim'); }
+    if (this.vidas <= 0 && this.reservas.length) this.trocar();
+    else if (this.vidas <= 0) { this.fim = true; this.tPoder = 0; this.pista = Math.round(this.x); this.avisar('fim'); }
+  }
+  // Entra o próximo do revezamento, com vidas cheias e o poder do zero. A pista fica livre: o que vinha foi feito para o pulo e a velocidade do outro.
+  trocar() {
+    const saiu = this.bicho; [this.bicho, ...this.reservas] = this.reservas;
+    this.vez++; this.trechos.push(this.dist);
+    Object.assign(this, { vidas: REGRAS.vidas, energia: 0, tPoder: 0, usouDuplo: false, tAbaixado: 0 });
+    limparPista(this); this.avisar('troca', { saiu });
   }
 }
 if (typeof module !== 'undefined') module.exports = { Corrida, REGRAS, PODERES, MONSTROS, BONUS, COMBO, CHEFE, forcaDoChefe };

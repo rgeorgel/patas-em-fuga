@@ -5,7 +5,7 @@ const CHAVE = 'corrida-dos-bichos';
 // compras é da conta do Google do aparelho, não da conta do jogo: sair não apaga.
 const salvo = { ...Conta.vazio(), terror: false, mudo: false, semMusica: false, viuAula: false, compras: [], ocultos: [] };
 try { Object.assign(salvo, JSON.parse(localStorage.getItem(CHAVE)) || {}); } catch { /* começa do zero */ }
-Conta.migrar(salvo);
+Conta.migrar(salvo); salvo.equipe = Revezamento.limpar(salvo.equipe);
 // Recordes antigos eram só por bicho; passam a valer para a rua.
 for (const b of BICHOS) if (salvo.recordes[b.id]) { salvo.recordes[`${b.id}:rua`] ??= salvo.recordes[b.id]; delete salvo.recordes[b.id]; }
 const salvar = () => { try { localStorage.setItem(CHAVE, JSON.stringify(salvo)); } catch { /* sem armazenamento */ } };
@@ -16,12 +16,14 @@ const cenario = () => cenarioDe(idCenario());
 // Onde o bicho está agora: na viagem, muda a cada portal.
 const aqui = () => corrida instanceof Viagem ? corrida.cenario : idCenario();
 const portal = () => corrida instanceof Viagem ? corrida.portal && { z: corrida.portal.z, cenario: CENARIOS[corrida.proximoCenario] } : NO_MENU.includes(estado) ? portalDoMenu(idCenario()) : null;
-const chaveRecorde = () => `${salvo.bicho}:${idCenario()}`;
+const chaveRecorde = () => `${salvo.trio ? Revezamento.id : salvo.bicho}:${idCenario()}`;
 const vezes = n => '×' + String(n).replace('.', ',');
 const ficha = () => BICHOS.find(b => b.id === salvo.bicho) || BICHOS[0];
 // Bicho com a skin em uso aplicada por cima da ficha original.
 const vestir = (b, skin) => ({ ...b, ...skin, id: b.id, nome: b.nome });
 const bicho = (b = ficha()) => vestir(b, skinsDe(b).find(s => s.id === salvo.skins[b.id]));
+const fichasDe = ids => ids.map(id => bicho(BICHOS.find(b => b.id === id)));
+const nomes = ids => new Intl.ListFormat('pt-BR').format(ids.map(id => BICHOS.find(b => b.id === id).nome));
 const acessorio = () => ACESSORIOS.find(a => a.id === salvo.usando);
 const roupa = () => ROUPAS.find(r => r.id === salvo.roupa);
 let estado = 'menu', corrida = new Corrida(bicho()), ultimo = 0, sobra = 0, guardados = 0;
@@ -35,7 +37,7 @@ const toque = matchMedia('(pointer: coarse)').matches;
 const ensinando = () => corrida instanceof Aula;
 const precisaAula = () => !salvo.viuAula && !salvo.viuAjuda && !Object.keys(salvo.recordes).length;
 // No iPhone vibrate não existe, e o jogo segue igual.
-const TREMIDAS = { batida: 90, fim: [90, 60, 180], poder: 30, quebra: 25, pisada: 40, portal: 40, escudo: 60, chefe: [60, 60, 60],  pronto: [20, 50, 20] };
+const TREMIDAS = { batida: 90, fim: [90, 60, 180], poder: 30, quebra: 25, pisada: 40, portal: 40, escudo: 60, chefe: [60, 60, 60], troca: [40, 40, 90], pronto: [20, 50, 20] };
 const vibrar = tipo => { if (toque && TREMIDAS[tipo]) try { navigator.vibrate?.(TREMIDAS[tipo]); } catch { /* sem vibração */ } };
 
 // A corrida em andamento também fica no aparelho: se o aplicativo fechar, ela volta pausada.
@@ -43,17 +45,19 @@ const CHAVE_CORRIDA = CHAVE + ':corrida';
 const esquecerCorrida = () => { try { localStorage.removeItem(CHAVE_CORRIDA); } catch { /* sem armazenamento */ } };
 function guardarCorrida() {
   if (!partida || corrida.fim) return;
-  try { localStorage.setItem(CHAVE_CORRIDA, JSON.stringify({ bicho: partida.bicho, cenario: partida.cenario, partida: partida.numero, bonus: corrida.nivel.bonus, corrida: corrida.guardar() })); } catch { /* sem armazenamento */ }
+  try { localStorage.setItem(CHAVE_CORRIDA, JSON.stringify({ bicho: partida.bicho, equipe: partida.equipe, cenario: partida.cenario, partida: partida.numero, bonus: corrida.nivel.bonus, corrida: corrida.guardar() })); } catch { /* sem armazenamento */ }
 }
+const equipeInteira = g => Revezamento.limpar(g.equipe).length === Revezamento.tamanho && g.equipe.length === Revezamento.tamanho && !!g.equipe[g.corrida?.vez];
 function lerCorrida() {
-  try { const g = JSON.parse(localStorage.getItem(CHAVE_CORRIDA)); return g && cenarioDe(g.cenario) && BICHOS.some(b => b.id === g.bicho) ? g : null; } catch { return null; }
+  try { const g = JSON.parse(localStorage.getItem(CHAVE_CORRIDA)); return g && cenarioDe(g.cenario) && (g.bicho === Revezamento.id ? equipeInteira(g) : BICHOS.some(b => b.id === g.bicho)) ? g : null; } catch { return null; }
 }
 function retomarCorrida(g) {
-  salvo.bicho = g.bicho; salvo.terror = !!cenarioDe(g.cenario).terror; if (!salvo.terror) salvo.cenario = g.cenario;
-  montarCenarios(); escolher(g.bicho);
+  salvo.trio = g.bicho === Revezamento.id; if (salvo.trio) salvo.equipe = g.equipe;
+  const correndo = salvo.trio ? g.equipe[g.corrida.vez] : g.bicho; salvo.terror = !!cenarioDe(g.cenario).terror; if (!salvo.terror) salvo.cenario = g.cenario;
+  montarCenarios(); escolher(correndo);
   const volta = g.cenario === VIAGEM.id ? Viagem.retomar(bicho(), g.corrida) : Corrida.retomar(bicho(), { ...cenario().nivel, bonus: g.bonus }, g.corrida); if (!volta) return;
-  partida = { id: Promise.resolve(g.partida), numero: g.partida, cenario: g.cenario, bicho: g.bicho };
-  corrida = volta; sobra = 0; guardados = corrida.ganhos; contado = Missoes.foto(corrida); cumpridas = []; ganhas = []; passou = false; mostrarVidas(); placar();
+  partida = { id: Promise.resolve(g.partida), numero: g.partida, ...quemCorre(g.cenario) };
+  corrida = volta; if (salvo.trio) corrida.reservas = fichasDe(g.equipe.slice(corrida.vez + 1)); sobra = 0; guardados = corrida.ganhos; contado = Missoes.foto(corrida); cumpridas = []; ganhas = []; passou = false; mostrarVidas(); placar();
   tela.perto = tela.giro = 0; // câmera já atrás do bicho, sem a virada do menu
   guardarCorrida(); mostrar('pausa'); $('continuar').focus({ preventScroll: true });
 }
@@ -85,14 +89,27 @@ function escolher(id, reagir) {
   const barra = (id, v, chave) => { const t = BICHOS.map(b => b[chave]), m = Math.max(...t); $(id).style.width = Math.round(100 - (m - v) / m * 300) + '%'; };
   barra('b-pulo', b.pulo, 'pulo'); barra('b-vel', b.velocidade, 'velocidade');
   mostrarRecorde();
-  document.querySelectorAll('#bichos button').forEach(e => e.setAttribute('aria-pressed', e.dataset.id === b.id));
+  document.querySelectorAll('#bichos button').forEach(e => e.setAttribute('aria-pressed', salvo.trio ? salvo.equipe.includes(e.dataset.id) : e.dataset.id === b.id));
+  mostrarEquipe();
   if (reagir) { tela.pulinho = 1; Som.ligar(); Som.tocar(b.id); }
 }
+// Revezamento (js/revezamento.js): os bichos marcados, na ordem em que vão correr.
+const falta = () => salvo.trio ? Revezamento.tamanho - salvo.equipe.length : 0;
+function mostrarEquipe() {
+  document.body.classList.toggle('trio', salvo.trio); $('revezar').setAttribute('aria-pressed', salvo.trio); $('equipe').hidden = !salvo.trio;
+  $('equipe').textContent = !salvo.trio ? '' : falta() ? `Toque nos bichos na ordem em que vão correr. Falta${falta() > 1 ? 'm' : ''} ${falta()}.` : 'Quem fica sem vidas passa a vez.';
+  $('jogar').disabled = falta() > 0;
+  for (const e of $('bichos').children) {
+    const n = salvo.trio ? salvo.equipe.indexOf(e.dataset.id) + 1 : 0, b = BICHOS.find(b => b.id === e.dataset.id);
+    e.dataset.ordem = n || ''; e.setAttribute('aria-label', `${b.nome}, ${b.especie}${n ? `, ${n}º a correr` : ''}`);
+  }
+}
+function revezar(sim) { salvo.trio = sim; if (sim) salvo.equipe = Revezamento.completar(salvo.equipe, salvo.bicho); }
 function montarBichos() {
   $('bichos').innerHTML = BICHOS.map(b => `<button data-id="${b.id}" aria-label="${b.nome}, ${b.especie}"><canvas width="144" height="144"></canvas></button>`).join('');
   for (const e of $('bichos').children) {
     miniatura(e.firstChild, bicho(BICHOS.find(b => b.id === e.dataset.id)), null, true);
-    e.onclick = () => escolher(e.dataset.id, true);
+    e.onclick = () => { if (salvo.trio) salvo.equipe = Revezamento.alternar(salvo.equipe, e.dataset.id); escolher(e.dataset.id, true); };
   }
 }
 function mostrarRecorde() {
@@ -210,7 +227,7 @@ function montarLoja() {
 let contado = null, cumpridas = [], ganhas = [], tCumprida = 0; // ganhas: figurinhas desta corrida
 const contarNoMenu = () => { Missoes.renovar(salvo); $('abrir-missoes').textContent = `Missões ${Missoes.ver(salvo).filter(m => m.cumprida).length}/3`; };
 function contarMissoes() {
-  const agora = Missoes.foto(corrida), novas = Missoes.contar(salvo, contado, agora, partida), figurinhas = Conquistas.conferir(salvo, corrida, partida); contado = agora;
+  const agora = Missoes.foto(corrida), novas = Missoes.contar(salvo, contado, agora, { ...partida, bicho: corrida.bicho.id }), figurinhas = Conquistas.conferir(salvo, corrida, partida); contado = agora;
   if (!novas.length && !figurinhas.length) return;
   cumpridas.push(...novas); ganhas.push(...figurinhas); salvar(); Som.tocar('comprar');
   $('cumprida').textContent = [...novas.map(m => `Missão cumprida! +${m.premio} petiscos.`), ...figurinhas.map(q => `Figurinha nova: ${q.nome}!`)].join(' ');
@@ -240,14 +257,17 @@ function abrirMissoes() {
     (m.cumprida ? '<span>Cumprida!</span>' : `<div class="andamento"><i style="width:${m.feito / m.alvo * 100}%"></i></div><span>${m.feito} de ${m.alvo}</span>`) +
     (!m.cumprida && ((m.bicho && m.bicho !== ficha().id) || (m.cenario && m.cenario !== idCenario())) ? `<button data-bicho="${m.bicho || ''}" data-cenario="${m.cenario || ''}">${m.bicho ? 'Escolher este bicho' : 'Ir para este cenário'}</button>` : '') + '</li>').join('');
   for (const e of $('m-lista').querySelectorAll('button')) e.onclick = () => {
-    if (e.dataset.bicho) salvo.bicho = e.dataset.bicho;
+    if (e.dataset.bicho) { salvo.bicho = e.dataset.bicho; salvo.trio = false; }
     if (e.dataset.cenario) { salvo.cenario = e.dataset.cenario; salvo.terror = false; }
     salvar(); menu(); tela.pulinho = 1; $('jogar').focus({ preventScroll: true });
   };
   $('m-voltar').focus({ preventScroll: true });
 }
 // Ranking: um top 10 por cenário. Sem conexão, mostra os recordes deste aparelho.
-let partida = null, visto = null; // partida: { id (promessa), cenario, bicho }; visto: cenário aberto na tela
+// partida: { id (promessa), cenario, bicho, capitao, equipe, ranking }, com bicho "trio" no revezamento; visto: ranking aberto na tela
+let partida = null, visto = null, vistoTrio = false;
+const idRanking = (cenario, trio) => trio ? Revezamento.ranking(cenario) : cenario;
+const quemCorre = cenario => ({ cenario, bicho: salvo.trio ? Revezamento.id : salvo.bicho, capitao: salvo.trio ? salvo.equipe[0] : salvo.bicho, equipe: salvo.trio ? [...salvo.equipe] : null, ranking: idRanking(cenario, salvo.trio) });
 function linhasRanking(lista, ehMinha, cenario) {
   $('r-lista').replaceChildren(...lista.map((l, i) => {
     const li = document.createElement('li'), cv = document.createElement('canvas'), nome = document.createElement('span'), m = document.createElement('b'), n = document.createElement('i');
@@ -269,9 +289,10 @@ function botaoDenunciar(apelido, cenario) {
   };
   return b;
 }
-async function verRanking(id) {
-  visto = id;
-  $('r-cenarios').innerHTML = [[VIAGEM.id, VIAGEM], ...Object.entries(CENARIOS).sort((a, b) => a[1].nivel.bonus - b[1].nivel.bonus)].map(([c, k]) => `<button data-id="${c}" aria-pressed="${c === id}">${k.nome}</button>`).join('');
+async function verRanking(cenario) {
+  const id = idRanking(cenario, vistoTrio); visto = id;
+  $('r-trio').setAttribute('aria-pressed', vistoTrio); $('r-trio').onclick = () => { vistoTrio = !vistoTrio; verRanking(cenario); };
+  $('r-cenarios').innerHTML = [[VIAGEM.id, VIAGEM], ...Object.entries(CENARIOS).sort((a, b) => a[1].nivel.bonus - b[1].nivel.bonus)].map(([c, k]) => `<button data-id="${c}" aria-pressed="${c === cenario}">${k.nome}</button>`).join('');
   for (const e of $('r-cenarios').children) e.onclick = () => { verRanking(e.dataset.id); $('r-cenarios').querySelector('[aria-pressed=true]').focus({ preventScroll: true }); };
   aVista($('r-cenarios'));
   $('r-aviso').textContent = 'Buscando...'; $('r-lista').replaceChildren();
@@ -282,18 +303,18 @@ async function verRanking(id) {
     $('r-aviso').textContent = top.length ? '' : 'Ninguém correu aqui ainda. O primeiro lugar está livre!';
     linhasRanking(top.map((l, i) => ({ ...l, lugar: i + 1 })).filter(l => !salvo.ocultos.includes(l.apelido)), l => l.apelido === salvo.apelido && l.metros === salvo.enviados[id], id);
   } else {
-    const meus = BICHOS.map(b => ({ apelido: b.nome, bicho: b.id, metros: salvo.recordes[`${b.id}:${id}`] || 0 })).filter(l => l.metros).sort((a, b) => b.metros - a.metros);
+    const meus = (vistoTrio ? [{ id: Revezamento.id, nome: 'Seu revezamento' }] : BICHOS).map(b => ({ apelido: b.nome, bicho: b.id, metros: salvo.recordes[`${b.id}:${cenario}`] || 0 })).filter(l => l.metros).sort((a, b) => b.metros - a.metros);
     $('r-aviso').textContent = 'Ranking online fora do ar. ' + (meus.length ? 'Estes são os recordes deste aparelho.' : 'E ainda não há recordes neste aparelho.');
-    linhasRanking(meus, () => false);
+    linhasRanking(meus.map(l => l.bicho === Revezamento.id ? { ...l, bicho: salvo.equipe[0] } : l), () => false);
   }
 }
-const abrirRanking = id => { corrida = new Corrida(bicho()); mostrar('ranking'); $('r-voltar').focus({ preventScroll: true }); verRanking(id); };
+const abrirRanking = (id, trio = salvo.trio) => { vistoTrio = trio; corrida = new Corrida(bicho()); mostrar('ranking'); $('r-voltar').focus({ preventScroll: true }); verRanking(id); };
 // Fim de corrida: se a marca cabe no top 10, pede o apelido. Quem tem conta entra direto, com o seu usuário.
 async function oferecerRanking(p, metros) {
   $('f-ranking').hidden = true; $('f-lugar').textContent = ''; $('f-ranking').onsubmit = e => e.preventDefault();
   const id = await p.id; if (!id) return;
-  let top; try { top = await Ranking.top(p.cenario); } catch { return; }
-  if (partida !== p || !noFim() || !Ranking.entra(top, metros, salvo.enviados[p.cenario])) return;
+  let top; try { top = await Ranking.top(p.ranking); } catch { return; }
+  if (partida !== p || !noFim() || !Ranking.entra(top, metros, salvo.enviados[p.ranking])) return;
   $('apelido').value = salvo.conta?.nome || salvo.apelido; $('apelido').readOnly = !!salvo.conta;
   const enviar = async () => {
     if ($('f-enviar').disabled) return;
@@ -301,9 +322,9 @@ async function oferecerRanking(p, metros) {
     $('f-enviar').disabled = true;
     if (!salvo.jogador) { salvo.jogador = Ranking.novoJogador(); salvar(); }
     try {
-      const r = await Ranking.enviar(p.cenario, { partida: id, jogador: salvo.jogador, apelido, bicho: p.bicho, metros });
-      salvo.apelido = apelido; salvo.enviados[p.cenario] = r.metros; salvar();
-      texto = `${r.posicao}º lugar ${emCenario(p.cenario)}!`;
+      const r = await Ranking.enviar(p.ranking, { partida: id, jogador: salvo.jogador, apelido, bicho: p.capitao, metros });
+      salvo.apelido = apelido; salvo.enviados[p.ranking] = r.metros; salvar();
+      texto = `${r.posicao}º lugar ${p.equipe ? 'no revezamento, ' : ''}${emCenario(p.cenario)}!`;
       if (partida === p) Som.tocar('comprar');
     } catch (erro) {
       resolvido = erro.codigo === 409 || erro.codigo === 422;
@@ -416,7 +437,7 @@ $('c-f-excluir').onsubmit = async e => {
 };
 $('c-voltar').onclick = () => { $('c-form').reset(); menu(); }; addEventListener('online', sincronizar);
 
-const jogar = () => precisaAula() ? ensinar() : comecar();
+const jogar = () => falta() ? null : precisaAula() ? ensinar() : comecar();
 function ensinar() {
   esquecerCorrida(); partida = null; corrida = new Aula(bicho(), cenario().nivel); sobra = 0; tela.particulas = []; Musica.recomecar(); Som.ligar(); Som.tocar('comecar');
   mostrar('jogando'); placar(); document.activeElement?.blur();
@@ -432,14 +453,20 @@ function fimDaAula() {
   comecar(); Object.assign(corrida, { pista, x, passo }); $('cumprida').textContent = 'Agora é para valer!'; apagarAviso();
 }
 function comecar() {
-  const p = partida = { id: Ranking.comecar(idCenario()), cenario: idCenario(), bicho: ficha().id };
+  if (salvo.trio) salvo.bicho = salvo.equipe[0];
+  const quem = quemCorre(idCenario()), p = partida = { id: Ranking.comecar(quem.ranking), ...quem };
   p.id.then(n => { p.numero = n; });
   const fator = Compras.dobro(salvo) ? 2 : 1, { nivel } = cenario();
-  corrida = p.cenario === VIAGEM.id ? new Viagem(bicho(), Math.random, fator) : new Corrida(bicho(), Math.random, { ...nivel, bonus: nivel.bonus * fator }); sobra = 0; guardados = 0; Missoes.renovar(salvo); contado = Missoes.foto(corrida); cumpridas = []; ganhas = []; passou = false; tela.particulas = []; Musica.recomecar(); Som.ligar(); Som.tocar('comecar');
+  corrida = p.cenario === VIAGEM.id ? new Viagem(bicho(), Math.random, fator) : new Corrida(bicho(), Math.random, { ...nivel, bonus: nivel.bonus * fator }); if (p.equipe) corrida.reservas = fichasDe(p.equipe.slice(1)); sobra = 0; guardados = 0; Missoes.renovar(salvo); contado = Missoes.foto(corrida); cumpridas = []; ganhas = []; passou = false; tela.particulas = []; Musica.recomecar(); Som.ligar(); Som.tocar('comecar');
   mostrarVidas(); guardarCorrida();
   mostrar('jogando'); placar(); document.activeElement?.blur();
 }
-const mostrarVidas = () => { $('vidas').innerHTML = '<i></i>'.repeat(Math.max(REGRAS.vidas, corrida.vidas)); };
+// E quem ainda vai entrar, no revezamento.
+function mostrarVidas() {
+  $('vidas').innerHTML = '<i></i>'.repeat(Math.max(REGRAS.vidas, corrida.vidas));
+  const r = corrida.reservas, e = $('reservas'); e.hidden = !r.length; e.setAttribute('aria-label', r.length ? `Depois: ${nomes(r.map(b => b.id))}` : '');
+  e.replaceChildren(...r.map(b => { const cv = document.createElement('canvas'); cv.width = cv.height = 72; miniatura(cv, b, null, true); return cv; }));
+}
 // Itens ligados, combo e chefe. A barra de fundo mostra o tempo que falta.
 function mostrarAtivos() {
   const barra = (id, parte, texto) => {
@@ -467,7 +494,8 @@ function placar() {
 }
 // Desafio entre amigos (js/desafio.js). desafio: o que foi aceito; vale no cenário dele, com qualquer bicho, até ser batido ou o jogo fechar.
 let desafio = null, passou = false, minhaMarca = null, retrato = null;
-const alvo = () => desafio && partida?.cenario === desafio.cenario ? desafio : null;
+// Marca de um bicho só e marca de revezamento não se comparam.
+const alvo = () => desafio && partida?.cenario === desafio.cenario && !!partida.equipe === (desafio.bicho === Revezamento.id) ? desafio : null;
 const noFim = () => estado === 'fim' || estado === 'desafiar';
 function verSePassou() {
   if (passou || !alvo() || Math.floor(corrida.dist) <= alvo().metros) return;
@@ -477,11 +505,11 @@ function verSePassou() {
 function convidar(d, interrompida) {
   history.replaceState(history.state, '', location.pathname); // recarregar a página não convida de novo
   if (interrompida) try { localStorage.setItem(CHAVE_CORRIDA, JSON.stringify(interrompida)); } catch { /* sem armazenamento */ }
-  miniatura($('cv-bicho'), BICHOS.find(b => b.id === d.bicho));
-  $('cv-metros').textContent = d.metros + ' m'; $('cv-onde').textContent = `com ${BICHOS.find(b => b.id === d.bicho).nome} ${noCenario(d.cenario)}. Você passa essa marca?`;
+  const trio = d.bicho === Revezamento.id; miniatura($('cv-bicho'), trio ? ficha() : BICHOS.find(b => b.id === d.bicho));
+  $('cv-metros').textContent = d.metros + ' m'; $('cv-onde').textContent = `${Desafio.quem(d)} ${noCenario(d.cenario)}. Você passa essa marca?`;
   $('cv-aceitar').onclick = () => {
     desafio = d; salvo.terror = !!cenarioDe(d.cenario).terror; if (!salvo.terror) salvo.cenario = d.cenario;
-    montarCenarios(); escolher(d.bicho); jogar();
+    revezar(trio); montarCenarios(); escolher(trio ? salvo.equipe[0] : d.bicho); jogar();
   };
   $('cv-nao').onclick = () => { menu(); if (interrompida) retomarCorrida(interrompida); };
   mostrar('convite'); $('cv-aceitar').focus({ preventScroll: true });
@@ -516,10 +544,11 @@ function registrarFim() {
 function terminar() {
   const m = Math.floor(corrida.dist), antes = recordeAntes, viajou = corrida instanceof Viagem, bonus = viajou ? 1 : corrida.nivel.bonus;
   $('f-metros').textContent = m + ' m';
-  $('f-texto').textContent = m > antes ? (antes ? `Novo recorde! O anterior era ${antes} m.` : `Primeiro recorde ${emCenario(idCenario())}!`) : `Seu recorde com ${bicho().nome} ${emCenario(idCenario())} é ${antes} m.`;
+  $('f-texto').textContent = m > antes ? (antes ? `Novo recorde! O anterior era ${antes} m.` : `Primeiro recorde ${partida.equipe ? 'no revezamento, ' : ''}${emCenario(idCenario())}!`) : `Seu recorde ${partida.equipe ? 'no revezamento,' : `com ${bicho().nome}`} ${emCenario(idCenario())} é ${antes} m.`;
   const { petiscos, extra } = corrida;
   $('f-petiscos').textContent = `+${corrida.ganhos} petiscos${extra || ((bonus > 1 || viajou) && petiscos) ? ` (${petiscos} ${petiscos === 1 ? 'pego' : 'pegos'}${bonus > 1 ? `, ${vezes(bonus)} do cenário` : viajou ? ', com o bônus de cada cenário' : ''}${extra ? ', mais combo e extras' : ''})` : ''}, ${Conta.saldo(salvo)} no total`;
-  $('f-feitos').textContent = [viajou && corrida.etapa && `Portais atravessados: ${corrida.etapa}`, corrida.melhorCombo >= 10 && `Melhor combo: ${corrida.melhorCombo}`, corrida.chefes && `Chefes vencidos: ${corrida.chefes}`].filter(Boolean).join('. ');
+  const marcos = [0, ...corrida.trechos, corrida.dist].map(Math.floor);
+  $('f-feitos').textContent = [partida.equipe && partida.equipe.map((id, i) => `${nomes([id])}: ${marcos[i + 1] - marcos[i]} m`).join(', '), viajou && corrida.etapa && `Portais atravessados: ${corrida.etapa}`, corrida.melhorCombo >= 10 && `Melhor combo: ${corrida.melhorCombo}`, corrida.chefes && `Chefes vencidos: ${corrida.chefes}`].filter(Boolean).join('. ');
   $('f-missoes').textContent = cumpridas.map(m => `Missão cumprida: ${Missoes.texto(m)}. +${m.premio}`).join(' ');
   $('f-album').textContent = ganhas.map(q => `Figurinha nova: ${q.nome}.${Conquistas.premio(q) ? ` ${Conquistas.premio(q).nome} liberado na loja!` : ''}`).join(' ');
   const d = alvo(); $('f-desafio').textContent = !d ? '' : m > d.metros ? `Você bateu a marca do seu amigo, de ${d.metros} m! Desafie de volta.` : `Seu amigo fez ${d.metros} m. ${m === d.metros ? 'Empate! Falta 1 m para passar.' : `Faltaram ${d.metros - m} m para empatar.`}`;
@@ -533,13 +562,14 @@ const continuar = () => { sobra = 0; Som.ligar(); mostrar('jogando'); document.a
 const som = () => { $('som').textContent = salvo.mudo ? 'Som desligado' : salvo.semMusica ? 'Som: só efeitos' : 'Som ligado'; Som.mudo = salvo.mudo; Musica.ligada = !salvo.semMusica; };
 
 $('jogar').onclick = jogar; $('denovo').onclick = comecar; $('recomecar').onclick = () => ensinando() ? ensinar() : comecar();
+$('revezar').onclick = () => { revezar(!salvo.trio); escolher(salvo.trio ? salvo.equipe[0] : salvo.bicho, true); };
 $('como').onclick = ensinar; $('ja-sei').onclick = fimDaAula;
 $('pausar').onclick = pausar; $('continuar').onclick = continuar; $('sair').onclick = $('trocar').onclick = $('voltar').onclick = menu;
 const abrirLoja = () => { corrida = new Corrida(bicho()); mostrar('loja'); montarLoja(); $('voltar').focus({ preventScroll: true }); $('loja').scrollTop = 0; };
 $('abrir-album').onclick = abrirAlbum; $('al-voltar').onclick = menu;
 $('abrir-missoes').onclick = abrirMissoes; $('m-voltar').onclick = menu;
 $('abrir-loja').onclick = $('f-loja').onclick = abrirLoja;
-$('abrir-ranking').onclick = () => abrirRanking(idCenario()); $('f-ver').onclick = () => abrirRanking(partida.cenario); $('r-voltar').onclick = menu;
+$('abrir-ranking').onclick = () => abrirRanking(idCenario()); $('f-ver').onclick = () => abrirRanking(partida.cenario, !!partida.equipe); $('r-voltar').onclick = menu;
 $('instalar').onclick = () => { if (!Instalar.pedir()) { mostrar('instalacao'); $('i-voltar').focus({ preventScroll: true }); } };
 $('i-voltar').onclick = menu; Instalar.mudou = () => { $('instalar').hidden = estado !== 'menu' || !Instalar.pode; };
 $('terror').onclick = () => {
@@ -622,6 +652,7 @@ function quadro(agora) {
       if (e.tipo === 'portal') { tela.clarao = 1; $('cumprida').textContent = CENARIOS[e.cenario].nome; apagarAviso(); }
       if (e.tipo === 'pisada') tela.tremor = Math.max(tela.tremor, .6);
       if (e.tipo === 'batida') { tela.soltar('estrela', corrida.x, .7); tela.tremor = 1; }
+      if (e.tipo === 'troca') { tela.trocar(e.saiu, corrida); mostrarVidas(); $('cumprida').textContent = `Agora é a vez de ${corrida.bicho.nome}!`; apagarAviso(); guardarCorrida(); }
       if (e.tipo === 'fim') { espera = 1.1; registrarFim(); }
     }
     placar(); mostrarAula();

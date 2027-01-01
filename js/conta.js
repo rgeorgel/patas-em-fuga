@@ -4,7 +4,7 @@
 // Como os ganhos só crescem, dá para reenviar ou juntar dois aparelhos sem contar nada duas vezes.
 const Conta = {
   // O que pertence a quem joga; sair da conta volta a isto.
-  vazio: () => ({ aparelho: Ranking.novoJogador(), ganhos: 0, outros: 0, itens: {}, recordes: {}, bicho: 'gato', cenario: 'rua', usando: null, roupa: null, skins: {}, apelido: '', jogador: null, enviados: {}, conta: null, usoEnviado: '', comprasConta: [], missoes: null }),
+  vazio: () => ({ aparelho: Ranking.novoJogador(), ganhos: 0, outros: 0, itens: {}, recordes: {}, bicho: 'gato', cenario: 'rua', usando: null, roupa: null, skins: {}, apelido: '', jogador: null, enviados: {}, conta: null, usoEnviado: '', comprasConta: [], missoes: null, trio: false, equipe: [] }),
   // Antes havia um saldo e uma lista de itens. O que já foi comprado fica, sem descontar de novo.
   migrar(salvo) {
     if (salvo.petiscos !== undefined) {

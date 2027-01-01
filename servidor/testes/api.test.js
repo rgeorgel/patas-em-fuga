@@ -103,6 +103,16 @@ test('progresso só com sessão válida, e só dados que fazem sentido', async (
   assert.equal((await comToken('/conta/sair', {}, token)).codigo, 200);
   assert.equal((await comToken('/conta/progresso', vazio(), token)).codigo, 401);
 });
+test('o revezamento tem ranking e recorde só dele', async () => {
+  const p = await antiga('mar-trio'), jogador = crypto.randomUUID();
+  assert.equal((await pedir('/ranking/mar', marca(p, { jogador, apelido: 'Trio' }))).codigo, 409, 'partida de um não vale no outro');
+  assert.equal((await pedir('/ranking/mar-trio', marca(p, { jogador, apelido: 'Trio', metros: 700 }))).codigo, 200);
+  assert.deepEqual((await pedir('/ranking/mar-trio')).dados.map(l => l.apelido), ['Trio']);
+  assert.ok(!(await pedir('/ranking/mar')).dados.some(l => l.apelido === 'Trio'));
+  for (const ruim of ['lua-trio', '-trio', 'trio', 'mar-trio-trio', 'mar-dupla']) assert.equal((await pedir('/ranking/' + ruim)).codigo, 404, ruim);
+  const { token } = (await criar('Trinca')).dados, r = await comToken('/conta/progresso', vazio({ marcas: { 'trio:mar': 700, 'trio:lua': 5 } }), token);
+  assert.deepEqual(r.dados.marcas, { 'trio:mar': 700 });
+});
 test('a conta leva as marcas do aparelho, e ninguém mais usa o nome dela no ranking', async () => {
   const jogador = crypto.randomUUID();
   await pedir('/ranking/espaco', marca(await antiga('espaco'), { jogador, apelido: 'Antes', metros: 900 }));
